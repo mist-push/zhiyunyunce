@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}智耘云策{% endblock %}</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">
+                <i class="bi bi-flower1"></i> 智耘云策
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                {% if current_user.is_authenticated %}
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                            <i class="bi bi-speedometer2"></i> 工作台
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/plots') %}active{% endif %}" href="{{ url_for('plot_list') }}">
+                            <i class="bi bi-geo-alt"></i> 地块
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/recognize') %}active{% endif %}" href="{{ url_for('recognize') }}">
+                            <i class="bi bi-camera"></i> 识别
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/planting') %}active{% endif %}" href="{{ url_for('planting') }}">
+                            <i class="bi bi-tree"></i> 种植决策
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/farm') %}active{% endif %}" href="{{ url_for('farm_records') }}">
+                            <i class="bi bi-journal-text"></i> 农事
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/alerts') %}active{% endif %}" href="{{ url_for('alerts') }}">
+                            <i class="bi bi-bell"></i>
+                            预警
+                            <span class="badge bg-danger rounded-pill" id="alertBadge" style="display:none;">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/gallery') %}active{% endif %}" href="{{ url_for('gallery') }}">
+                            <i class="bi bi-images"></i> 图库
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/knowledge') %}active{% endif %}" href="{{ url_for('knowledge') }}">
+                            <i class="bi bi-book"></i> 知识库
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path.startswith('/analysis/pest-history') %}active{% endif %}" href="{{ url_for('pest_history') }}">
+                            <i class="bi bi-bar-chart-line"></i> 分析
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    {% if current_user.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                            <i class="bi bi-shield-lock"></i> 管理
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ current_user.nickname }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><span class="dropdown-item-text text-muted">
+                                <i class="bi bi-person"></i> {{ current_user.username }}
+                                {% if current_user.role == 'admin' %}<span class="badge bg-danger">管理员</span>{% endif %}
+                            </span></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('user_center') }}">
+                                <i class="bi bi-user"></i> 账户管理
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('guide') }}">
+                                <i class="bi bi-book"></i> 使用指南
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> 退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+                {% else %}
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login') }}">登录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('register') }}">注册</a>
+                    </li>
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash 消息 -->
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- 主内容 -->
+    <main class="container mt-3 mb-5">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer mt-auto bg-success text-white py-6">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5 class="fw-bold mb-3">
+                        <i class="bi bi-flower1 text-success me-2"></i>智耘云策
+                    </h5>
+                    <p class="text-gray-400 small" style="color: #a0aec0;">
+                        面向县域农业的AI病虫害识别与种植决策平台，为农业生产提供精准、高效的数据分析和决策支持。
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="fw-bold mb-3">快速帮助</h5>
+                    <ul class="list-unstyled text-gray-400 small" style="color: #a0aec0;">
+                        <li><a href="{{ url_for('guide') }}#quick-start" class="text-gray-400 hover:text-white transition-colors" style="color: #a0aec0;"><i class="bi bi-chevron-right text-xs me-1"></i>快速上手</a></li>
+                        <li><a href="{{ url_for('guide') }}#faq" class="text-gray-400 hover:text-white transition-colors" style="color: #a0aec0;"><i class="bi bi-chevron-right text-xs me-1"></i>常见问题</a></li>
+                        <li><a href="{{ url_for('knowledge') }}" class="text-gray-400 hover:text-white transition-colors" style="color: #a0aec0;"><i class="bi bi-chevron-right text-xs me-1"></i>在线咨询</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="fw-bold mb-3">技术支持</h5>
+                    <p class="text-gray-400 small" style="color: #a0aec0;">客服热线：400-123-4567</p>
+                    <p class="text-gray-400 small" style="color: #a0aec0;">邮箱：support@zhiyunyunce.com</p>
+                </div>
+            </div>
+            <div class="border-top border-gray-700 mt-4 pt-4 text-center text-gray-500 small" style="color: #6b7280;">
+                <p class="mb-0">&copy; 2026 数智沃土团队 版权所有</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

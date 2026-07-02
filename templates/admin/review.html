@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}复核管理 - 智耘云策{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-check-circle"></i> 识别结果复核</h4>
+
+{% if records %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>用户</th>
+                <th>地块</th>
+                <th>识别结果</th>
+                <th>置信度</th>
+                <th>时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td>{{ record.user.nickname if record.user else '--' }}</td>
+                <td>{{ record.plot.name if record.plot else '--' }}</td>
+                <td>{{ record.pest_name }}</td>
+                <td>{{ '%.0f' % (record.confidence * 100) if record.confidence else '--' }}%</td>
+                <td><small>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin_review_confirm', record_id=record.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-lg"></i> 确认
+                        </button>
+                    </form>
+                    <a href="{{ url_for('recognize_result', record_id=record.id) }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-eye"></i> 查看
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-check-circle text-success" style="font-size:4rem;"></i>
+    <h5 class="mt-3 text-muted">暂无待复核的记录</h5>
+    <p class="text-muted">所有识别结果均已确认</p>
+</div>
+{% endif %}
+{% endblock %}

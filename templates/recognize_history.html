@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}识别历史 - 智耘云策{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-clock-history"></i> 识别历史</h4>
+    <a href="{{ url_for('recognize') }}" class="btn btn-success">
+        <i class="bi bi-plus-lg"></i> 新识别
+    </a>
+</div>
+
+{% if records.items %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>病虫害</th>
+                <th>置信度</th>
+                <th>扩散风险</th>
+                <th>地块</th>
+                <th>状态</th>
+                <th>时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records.items %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td><strong>{{ record.pest_name or '--' }}</strong></td>
+                <td>
+                    {% if record.confidence %}
+                    {% set pct = (record.confidence * 100)|int %}
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1" style="height:6px;max-width:100px;">
+                            <div class="progress-bar {% if pct >= 85 %}bg-success{% elif pct >= 70 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 style="width:{{ pct }}%"></div>
+                        </div>
+                        <small>{{ pct }}%</small>
+                    </div>
+                    {% else %}--{% endif %}
+                </td>
+                <td>
+                    {% set risk = record_risks.get(record.id) %}
+                    {% if risk %}
+                    <span class="badge {{ risk.badge_class }}">
+                        <i class="bi bi-share"></i> {{ risk.level_label }}
+                    </span>
+                    {% elif record.pest_name and '健康' not in record.pest_name %}
+                    <span class="badge bg-success">
+                        <i class="bi bi-shield-check"></i> 无风险
+                    </span>
+                    {% else %}
+                    <span class="text-muted">--</span>
+                    {% endif %}
+                </td>
+                <td>{{ record.plot.name if record.plot else '--' }}</td>
+                <td>
+                    {% if record.needs_review and not record.reviewed %}
+                    <span class="badge bg-warning text-dark">待复核</span>
+                    {% elif record.reviewed %}
+                    <span class="badge bg-info">已复核</span>
+                    {% else %}
+                    <span class="badge bg-success">已确认</span>
+                    {% endif %}
+                </td>
+                <td><small class="text-muted">{{ record.created_at.strftime('%m-%d %H:%M') }}</small></td>
+                <td>
+                    <a href="{{ url_for('recognize_result', record_id=record.id) }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-eye"></i> 详情
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ record.id }}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    <!-- 确认删除弹窗 -->
+                    <div class="modal fade" id="deleteModal{{ record.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-sm modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header border-0 pb-0">
+                                    <h6 class="modal-title"><i class="bi bi-exclamation-triangle text-danger"></i> 确认删除</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body py-2">
+                                    <small>确定要删除"<strong>{{ record.pest_name or '未知' }}</strong>"这条识别记录吗？此操作不可撤销。</small>
+                                </div>
+                                <div class="modal-footer border-0 pt-0">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <form action="{{ url_for('recognize_delete', record_id=record.id) }}" method="POST" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-danger">确认删除</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- 分页 -->
+<nav>
+    <ul class="pagination justify-content-center">
+        {% if records.has_prev %}
+        <li class="page-item"><a class="page-link" href="?page={{ records.prev_num }}">上一页</a></li>
+        {% endif %}
+        {% for page_num in records.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if page_num %}
+        <li class="page-item {% if page_num == records.page %}active{% endif %}">
+            <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+        {% endfor %}
+        {% if records.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ records.next_num }}">下一页</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-camera text-muted" style="font-size:4rem;"></i>
+    <h5 class="mt-3 text-muted">还没有识别记录</h5>
+    <p class="text-muted">上传作物病害照片，AI将自动识别病虫害类型</p>
+    <a href="{{ url_for('recognize') }}" class="btn btn-success btn-lg mt-2">
+        <i class="bi bi-camera"></i> 开始识别
+    </a>
+</div>
+{% endif %}
+{% endblock %}

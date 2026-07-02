@@ -1,0 +1,537 @@
+{% extends "base.html" %}
+
+{% block title %}账户管理 - 智耘云策{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="sidebar">
+                <div class="sidebar-title"><i class="bi bi-person-circle me-1"></i>账户管理</div>
+                <ul class="sidebar-menu">
+                    <li><a href="#info" onclick="showTab('info')" class="active"><i class="bi bi-user me-2"></i>个人信息</a></li>
+                    <li><a href="#password" onclick="showTab('password')"><i class="bi bi-lock me-2"></i>修改密码</a></li>
+                    <li><a href="#security" onclick="showTab('security')"><i class="bi bi-shield me-2"></i>账户安全</a></li>
+                </ul>
+                
+                <div class="stats-box">
+                    <h6><i class="bi bi-bar-chart me-1"></i>我的使用统计</h6>
+                    <div class="stats-item">
+                        <span class="stats-label">总识别次数</span>
+                        <span class="stats-value">{{ stats.total_recognitions }}</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">管理地块</span>
+                        <span class="stats-value">{{ stats.total_plots }}</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">最近识别</span>
+                        <span class="stats-value" style="font-size: 12px;">{{ stats.last_recognition_time }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="content-area">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert {{ 'success-alert' if category == 'success' else 'danger-alert' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% endwith %}
+
+                <div id="info" class="tab-content">
+                    <h2 class="section-title"><i class="bi bi-user text-success me-2"></i>个人信息</h2>
+                    
+                    <form method="POST" action="{{ url_for('update_user_info') }}">
+                        <div class="row form-row">
+                            <div class="col-md-6">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">昵称</label>
+                                <input type="text" class="form-control" name="nickname" value="{{ user.nickname }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row form-row">
+                            <div class="col-md-6">
+                                <label class="form-label">邮箱</label>
+                                <input type="email" class="form-control" name="email" value="{{ user.email or '' }}" placeholder="请输入邮箱">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">手机号</label>
+                                <input type="tel" class="form-control" name="phone" value="{{ user.phone or '' }}" placeholder="请输入手机号">
+                            </div>
+                        </div>
+                        
+                        <div class="row form-row">
+                            <div class="col-md-6">
+                                <label class="form-label">注册时间</label>
+                                <input type="text" class="form-control" value="{{ user.created_at }}" disabled>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-1"></i>保存修改
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="danger-box">
+                        <h6><i class="bi bi-exclamation-triangle me-1"></i>危险操作</h6>
+                        <p>注销账户将永久删除您的账户及所有相关数据，此操作不可恢复。请谨慎操作。</p>
+                        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <i class="bi bi-trash me-1"></i>注销账户
+                        </button>
+                    </div>
+                </div>
+
+                <div id="password" class="tab-content" style="display: none;">
+                    <h2 class="section-title"><i class="bi bi-lock text-success me-2"></i>修改密码</h2>
+                    
+                    <form method="POST" action="{{ url_for('change_password') }}">
+                        <div class="row form-row">
+                            <div class="col-md-8">
+                                <label class="form-label">当前密码</label>
+                                <input type="password" class="form-control" name="old_password" required placeholder="请输入当前密码">
+                            </div>
+                        </div>
+                        
+                        <div class="row form-row">
+                            <div class="col-md-8">
+                                <label class="form-label">新密码</label>
+                                <input type="password" class="form-control" name="new_password" id="new_password" required placeholder="请输入新密码">
+                                <div class="password-strength">
+                                    <div class="password-bar" id="password_bar"></div>
+                                </div>
+                                <div class="password-tips">
+                                    <div class="password-tip invalid" id="tip_length"><i class="bi bi-check-circle"></i>至少8个字符</div>
+                                    <div class="password-tip invalid" id="tip_upper"><i class="bi bi-check-circle"></i>包含大写字母</div>
+                                    <div class="password-tip invalid" id="tip_lower"><i class="bi bi-check-circle"></i>包含小写字母</div>
+                                    <div class="password-tip invalid" id="tip_number"><i class="bi bi-check-circle"></i>包含数字</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row form-row">
+                            <div class="col-md-8">
+                                <label class="form-label">确认新密码</label>
+                                <input type="password" class="form-control" name="confirm_password" id="confirm_password" required placeholder="请再次输入新密码">
+                                <div id="password_match" style="font-size: 13px; margin-top: 6px;"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-1"></i>保存修改
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="security" class="tab-content" style="display: none;">
+                    <h2 class="section-title"><i class="bi bi-shield text-success me-2"></i>账户安全</h2>
+                    
+                    <div class="security-item">
+                        <div class="security-info">
+                            <h6>密码安全</h6>
+                            <p>当前密码强度：{% if user.password_hash %}中等{% else %}未设置{% endif %}</p>
+                        </div>
+                        <span class="security-status success"><i class="bi bi-check-circle"></i> 已设置</span>
+                    </div>
+                    
+                    <div class="security-item">
+                        <div class="security-info">
+                            {% if user.email %}
+                            <h6>邮箱验证</h6>
+                            <p>已验证邮箱：{{ user.email }}</p>
+                            {% else %}
+                            <h6>邮箱验证</h6>
+                            <p>未绑定邮箱，请尽快绑定以提高账户安全性</p>
+                            {% endif %}
+                        </div>
+                        {% if user.email %}
+                        <span class="security-status success"><i class="bi bi-check-circle"></i> 已验证</span>
+                        {% else %}
+                        <span class="security-status warning"><i class="bi bi-exclamation-circle"></i> 未绑定</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="security-item">
+                        <div class="security-info">
+                            {% if user.phone %}
+                            <h6>手机绑定</h6>
+                            <p>已绑定手机：{{ user.phone }}</p>
+                            {% else %}
+                            <h6>手机绑定</h6>
+                            <p>未绑定手机，请尽快绑定以提高账户安全性</p>
+                            {% endif %}
+                        </div>
+                        {% if user.phone %}
+                        <span class="security-status success"><i class="bi bi-check-circle"></i> 已绑定</span>
+                        {% else %}
+                        <span class="security-status warning"><i class="bi bi-exclamation-circle"></i> 未绑定</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="security-item">
+                        <div class="security-info">
+                            <h6>登录保护</h6>
+                            <p>建议定期更换密码，确保账户安全</p>
+                        </div>
+                        <span class="security-status success"><i class="bi bi-check-circle"></i> 已启用</span>
+                    </div>
+
+                    <div class="mt-4 p-4 bg-gray-50 rounded-lg" style="background-color: #fafafa;">
+                        <h6 class="font-weight-bold mb-2" style="font-weight: 600;">安全建议</h6>
+                        <ul class="text-sm" style="font-size: 13px; color: #666;">
+                            <li>• 建议使用包含字母、数字的复杂密码</li>
+                            <li>• 定期更换密码，建议每3个月更换一次</li>
+                            <li>• 不要在多个网站使用相同的密码</li>
+                            <li>• 绑定邮箱和手机号以便找回密码</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认注销账户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>注销账户后，您的所有数据将被永久删除，且无法恢复。</p>
+                <p class="text-danger">请确认您的操作：</p>
+                <form method="POST" action="{{ url_for('delete_account') }}">
+                    <div class="mb-3">
+                        <label class="form-label small">请输入密码确认注销</label>
+                        <input type="password" class="form-control" name="password" required placeholder="输入密码以确认">
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-danger">确认注销</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    .sidebar {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 20px;
+    }
+    .sidebar-title {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 12px;
+        font-weight: 500;
+    }
+    .sidebar-menu {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .sidebar-menu li {
+        margin-bottom: 4px;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 10px 14px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #333;
+        font-size: 14px;
+        transition: all 0.2s;
+    }
+    .sidebar-menu a:hover {
+        background-color: #f0f4f8;
+    }
+    .sidebar-menu a.active {
+        background-color: #22c55e;
+        color: white;
+    }
+    .stats-box {
+        background-color: #f0fdf4;
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 20px;
+    }
+    .stats-box h6 {
+        color: #166534;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+    .stats-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #dcfce7;
+    }
+    .stats-item:last-child {
+        border-bottom: none;
+    }
+    .stats-label {
+        font-size: 13px;
+        color: #555;
+    }
+    .stats-value {
+        font-size: 16px;
+        font-weight: 600;
+        color: #22c55e;
+    }
+    .content-area {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 30px;
+    }
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1a237e;
+        margin-bottom: 24px;
+    }
+    .form-row {
+        margin-bottom: 20px;
+    }
+    .form-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 6px;
+    }
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        padding: 10px 14px;
+        font-size: 14px;
+    }
+    .form-control:focus {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+    }
+    .btn-primary {
+        background-color: #22c55e;
+        border-color: #22c55e;
+        border-radius: 8px;
+        padding: 10px 24px;
+        font-weight: 500;
+    }
+    .btn-primary:hover {
+        background-color: #16a34a;
+        border-color: #16a34a;
+    }
+    .danger-box {
+        background-color: #fef2f2;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 30px;
+        border: 1px solid #fee2e2;
+    }
+    .danger-box h6 {
+        color: #991b1b;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    .danger-box p {
+        font-size: 13px;
+        color: #b91c1c;
+        margin-bottom: 16px;
+    }
+    .btn-danger {
+        border-radius: 8px;
+        padding: 10px 24px;
+    }
+    .security-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .security-item:last-child {
+        border-bottom: none;
+    }
+    .security-info h6 {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+    .security-info p {
+        font-size: 13px;
+        color: #666;
+        margin: 0;
+    }
+    .security-status {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .security-status.success {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+    .security-status.warning {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+    .password-strength {
+        height: 4px;
+        background-color: #e5e7eb;
+        border-radius: 2px;
+        margin-top: 8px;
+        overflow: hidden;
+    }
+    .password-bar {
+        height: 100%;
+        background-color: #22c55e;
+        transition: width 0.3s;
+    }
+    .password-tips {
+        font-size: 13px;
+        color: #666;
+        margin-top: 8px;
+    }
+    .password-tip {
+        display: flex;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+    .password-tip i {
+        margin-right: 6px;
+    }
+    .password-tip.valid {
+        color: #22c55e;
+    }
+    .password-tip.invalid {
+        color: #999;
+    }
+    .success-alert {
+        background-color: #dcfce7;
+        border-color: #bbf7d0;
+        color: #166534;
+    }
+    .danger-alert {
+        background-color: #fee2e2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showTab(tabId) {
+        document.querySelectorAll('.sidebar-menu a').forEach(a => {
+            a.classList.remove('active');
+        });
+        document.querySelectorAll('.tab-content').forEach(c => {
+            c.style.display = 'none';
+        });
+        event.target.classList.add('active');
+        document.getElementById(tabId).style.display = 'block';
+        window.location.hash = tabId;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const hash = window.location.hash.substring(1);
+        if (hash && document.getElementById(hash)) {
+            showTab(hash);
+        }
+
+        const newPassword = document.getElementById('new_password');
+        const confirmPassword = document.getElementById('confirm_password');
+        const passwordBar = document.getElementById('password_bar');
+        const passwordMatch = document.getElementById('password_match');
+
+        function checkPasswordStrength(password) {
+            let score = 0;
+            if (password.length >= 8) {
+                document.getElementById('tip_length').classList.remove('invalid');
+                document.getElementById('tip_length').classList.add('valid');
+                score += 25;
+            } else {
+                document.getElementById('tip_length').classList.remove('valid');
+                document.getElementById('tip_length').classList.add('invalid');
+            }
+            if (/[A-Z]/.test(password)) {
+                document.getElementById('tip_upper').classList.remove('invalid');
+                document.getElementById('tip_upper').classList.add('valid');
+                score += 25;
+            } else {
+                document.getElementById('tip_upper').classList.remove('valid');
+                document.getElementById('tip_upper').classList.add('invalid');
+            }
+            if (/[a-z]/.test(password)) {
+                document.getElementById('tip_lower').classList.remove('invalid');
+                document.getElementById('tip_lower').classList.add('valid');
+                score += 25;
+            } else {
+                document.getElementById('tip_lower').classList.remove('valid');
+                document.getElementById('tip_lower').classList.add('invalid');
+            }
+            if (/[0-9]/.test(password)) {
+                document.getElementById('tip_number').classList.remove('invalid');
+                document.getElementById('tip_number').classList.add('valid');
+                score += 25;
+            } else {
+                document.getElementById('tip_number').classList.remove('valid');
+                document.getElementById('tip_number').classList.add('invalid');
+            }
+            passwordBar.style.width = score + '%';
+            if (score < 50) passwordBar.style.backgroundColor = '#ef4444';
+            else if (score < 75) passwordBar.style.backgroundColor = '#f59e0b';
+            else passwordBar.style.backgroundColor = '#22c55e';
+        }
+
+        function checkPasswordMatch() {
+            if (confirmPassword.value === '') {
+                passwordMatch.textContent = '';
+                return;
+            }
+            if (newPassword.value === confirmPassword.value) {
+                passwordMatch.textContent = '✓ 两次输入的密码一致';
+                passwordMatch.style.color = '#22c55e';
+            } else {
+                passwordMatch.textContent = '✗ 两次输入的密码不一致';
+                passwordMatch.style.color = '#ef4444';
+            }
+        }
+
+        newPassword.addEventListener('input', function() {
+            checkPasswordStrength(this.value);
+            checkPasswordMatch();
+        });
+
+        confirmPassword.addEventListener('input', checkPasswordMatch);
+    });
+</script>
+{% endblock %}

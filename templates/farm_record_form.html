@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}添加农事记录 - 智耘云策{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-journal-plus"></i> 添加农事记录</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">地块 <span class="text-danger">*</span></label>
+                        <select name="plot_id" class="form-select" required>
+                            <option value="">请选择地块</option>
+                            {% for plot in plots %}
+                            <option value="{{ plot.id }}">{{ plot.name }}（{{ plot.crop_type }}）</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">操作类型 <span class="text-danger">*</span></label>
+                        <select name="record_type" class="form-select" required>
+                            <option value="">请选择</option>
+                            <option value="施肥">施肥</option>
+                            <option value="灌溉">灌溉</option>
+                            <option value="打药">打药</option>
+                            <option value="采收">采收</option>
+                            <option value="巡田">巡田</option>
+                            <option value="播种">播种</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">操作内容</label>
+                        <textarea name="description" class="form-control" rows="2" 
+                                  placeholder="如：追施复合肥、喷施三唑酮等"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">用量</label>
+                        <input type="text" name="amount" class="form-control" placeholder="如：15kg/亩、300L水">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="其他需要记录的信息"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-lg"></i> 保存记录
+                    </button>
+                    <a href="{{ url_for('farm_records') }}" class="btn btn-outline-secondary">取消</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

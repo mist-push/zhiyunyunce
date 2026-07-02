@@ -1,0 +1,672 @@
+{% extends "base.html" %}
+
+{% block title %}系统使用指南 - 智耘云策{% endblock %}
+
+{% block content %}
+<style>
+    .sidebar {
+        background-color: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        padding: 20px;
+        position: sticky;
+        top: 80px;
+    }
+    .sidebar-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .sidebar-menu {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .sidebar-menu li {
+        margin-bottom: 8px;
+    }
+    .sidebar-btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #374151;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .sidebar-btn:hover {
+        background-color: #f3f4f6;
+        color: #16a34a;
+    }
+    .sidebar-btn.active {
+        background-color: #15803d;
+        color: white;
+        font-weight: 600;
+    }
+    .contact-box {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid #f0f0f0;
+    }
+    .contact-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: #1f2937;
+        margin-bottom: 12px;
+    }
+    .contact-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .contact-list li {
+        font-size: 13px;
+        color: #4b5563;
+        margin-bottom: 8px;
+    }
+    .btn-help {
+        width: 100%;
+        background-color: #15803d;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 16px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+    .btn-help:hover {
+        background-color: #16a34a;
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.2);
+    }
+    .content-area {
+        background-color: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        padding: 32px;
+    }
+    .content-card {
+        border-radius: 16px;
+        padding: 24px 32px;
+        background: linear-gradient(180deg, #ffffff 0%, #fafbfb 100%);
+    }
+    .section-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 28px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .step-card {
+        border-radius: 12px;
+        margin-bottom: 24px;
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        transition: all 0.2s;
+    }
+    .step-card:hover {
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.08);
+    }
+    .step-header {
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+        padding: 20px 24px;
+        display: flex;
+        align-items: center;
+    }
+    .step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        background-color: white;
+        color: #15803d;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 20px;
+        margin-right: 16px;
+    }
+    .step-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: white;
+        margin-bottom: 6px;
+    }
+    .step-desc {
+        font-size: 14px;
+        color: rgba(255,255,255,0.85);
+        line-height: 1.6;
+    }
+    .step-features {
+        padding: 16px 24px;
+        background-color: #fafbfb;
+        margin: 0;
+        border-top: 1px solid #e5e7eb;
+        list-style: none;
+    }
+    .step-features li {
+        font-size: 13px;
+        color: #4b5563;
+        margin-bottom: 6px;
+    }
+    .step-tip {
+        padding: 14px 24px;
+        background-color: #fef3c7;
+        border-top: 1px solid #fde68a;
+        font-size: 13px;
+        color: #92400e;
+    }
+    .step-success {
+        padding: 14px 24px;
+        background-color: #dcfce7;
+        border-top: 1px solid #bbf7d0;
+        font-size: 13px;
+        color: #166534;
+    }
+    .feature-card {
+        border-radius: 12px;
+        padding: 24px;
+        background-color: white;
+        margin-bottom: 20px;
+        border: 1px solid #f0f0f0;
+        transition: all 0.2s;
+    }
+    .feature-card:hover {
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.08);
+        transform: translateY(-2px);
+    }
+    .feature-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        background-color: #f0fdf4;
+        color: #16a34a;
+        border-radius: 12px;
+        font-size: 24px;
+        margin-bottom: 12px;
+    }
+    .feature-title {
+        font-size: 17px;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 8px;
+    }
+    .feature-desc {
+        font-size: 14px;
+        color: #6b7280;
+        line-height: 1.6;
+        margin-bottom: 12px;
+    }
+    .feature-check {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .feature-check li {
+        font-size: 13px;
+        color: #4b5563;
+        margin-bottom: 6px;
+    }
+    .feature-check li i {
+        color: #22c55e;
+        margin-right: 8px;
+    }
+    .faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .faq-item {
+        border: 1px solid #f0f0f0;
+        border-radius: 12px;
+        background-color: white;
+        overflow: hidden;
+    }
+    .faq-toggle {
+        width: 100%;
+        background-color: white;
+        padding: 16px 20px;
+        border: none;
+        font-size: 15px;
+        font-weight: 500;
+        color: #1f2937;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background-color 0.2s;
+    }
+    .faq-toggle:hover {
+        background-color: #fafbfb;
+    }
+    .faq-arrow {
+        font-size: 18px;
+        color: #9ca3af;
+        transition: transform 0.3s;
+    }
+    .faq-arrow.open {
+        transform: rotate(180deg);
+    }
+    .faq-content {
+        padding: 0 20px;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s, padding 0.3s;
+        background-color: #fafbfb;
+    }
+    .faq-content.open {
+        padding: 16px 20px;
+        max-height: 300px;
+    }
+    .faq-answer {
+        font-size: 14px;
+        color: #6b7280;
+        line-height: 1.7;
+    }
+    .faq-answer ol, .faq-answer ul {
+        margin: 12px 0 12px 24px;
+        padding-left: 0;
+    }
+    .faq-answer li {
+        margin-bottom: 8px;
+        color: #4b5563;
+    }
+    .faq-note {
+        display: block;
+        margin-top: 12px;
+        font-size: 13px;
+        color: #9ca3af;
+    }
+    .faq-contact {
+        text-align: center;
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid #f0f0f0;
+    }
+    .guide-content-hidden {
+        display: none;
+    }
+</style>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="sidebar">
+                <h3 class="sidebar-title"><i class="bi bi-list-ul text-success me-2"></i>指南目录</h3>
+                <ul class="sidebar-menu">
+                    <li>
+                        <button class="sidebar-btn active" onclick="showGuide(0)">
+                            <i class="bi bi-rocket me-2"></i>快速上手
+                        </button>
+                    </li>
+                    <li>
+                        <button class="sidebar-btn" onclick="showGuide(1)">
+                            <i class="bi bi-grid-3x3-gap me-2"></i>功能说明
+                        </button>
+                    </li>
+                    <li>
+                        <button class="sidebar-btn" onclick="showGuide(2)">
+                            <i class="bi bi-question-circle me-2"></i>常见问题
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="contact-box">
+                    <h4 class="contact-title"><i class="bi bi-headset text-success me-2"></i>如需帮助请联系</h4>
+                    <ul class="contact-list">
+                        <li><i class="bi bi-phone text-success me-2"></i>客服热线：400-123-4567</li>
+                        <li><i class="bi bi-envelope text-success me-2"></i>邮箱：support@zhiyunyunce.com</li>
+                        <li><i class="bi bi-clock text-success me-2"></i>工作时间：9:00-18:00（工作日）</li>
+                    </ul>
+                    <button class="btn-help" onclick="window.location.href='{{ url_for('knowledge') }}'">
+                        <i class="bi bi-chat-left-text"></i>在线咨询
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="content-area">
+                <div id="guideContent0">
+                    <div class="content-card">
+                        <h2 class="section-title"><i class="bi bi-rocket text-success me-2"></i>快速上手 · 4步完成病虫害识别</h2>
+                        
+                        <div class="step-card">
+                            <div class="step-header">
+                                <div class="step-number">1</div>
+                                <div>
+                                    <div class="step-title">登录系统并进入上传页面</div>
+                                    <div class="step-desc">使用注册的账号密码登录系统，在顶部导航栏点击【识别】进入核心功能页面。</div>
+                                </div>
+                            </div>
+                            <ul class="step-features">
+                                <li>支持管理员账号：admin / admin123</li>
+                                <li>首次登录建议修改密码确保安全</li>
+                            </ul>
+                        </div>
+
+                        <div class="step-card">
+                            <div class="step-header">
+                                <div class="step-number">2</div>
+                                <div>
+                                    <div class="step-title">选择地块并上传图片</div>
+                                    <div class="step-desc">在识别页面选择目标地块，点击"上传图片"或拖拽图片到上传区域。支持单张和批量上传。</div>
+                                </div>
+                            </div>
+                            <ul class="step-features">
+                                <li>支持JPG/PNG格式，单张≤10MB</li>
+                                <li>批量上传最多5张/次</li>
+                                <li>建议拍摄清晰的叶片正面照片</li>
+                            </ul>
+                            <div class="step-tip">
+                                <i class="bi bi-lightbulb me-1"></i>最佳实践：选择晴天9-11点拍摄的2048×1536分辨率图片。
+                            </div>
+                        </div>
+
+                        <div class="step-card">
+                            <div class="step-header">
+                                <div class="step-number">3</div>
+                                <div>
+                                    <div class="step-title">AI自动识别病虫害</div>
+                                    <div class="step-desc">系统基于YOLOv8分类模型自动分析图片，识别作物类型、病虫害种类，并给出置信度。</div>
+                                </div>
+                            </div>
+                            <ul class="step-features">
+                                <li>支持38种病虫害识别</li>
+                                <li>识别准确率≥99%</li>
+                                <li>自动生成防治建议</li>
+                            </ul>
+                        </div>
+
+                        <div class="step-card">
+                            <div class="step-header">
+                                <div class="step-number">4</div>
+                                <div>
+                                    <div class="step-title">查看结果和AI咨询</div>
+                                    <div class="step-desc">识别完成后可查看详细结果，包括症状描述、防治建议。还可以通过AI助手进行进一步咨询。</div>
+                                </div>
+                            </div>
+                            <ul class="step-features">
+                                <li>支持导出PDF报告</li>
+                                <li>可查看识别历史记录</li>
+                                <li>AI助手解答种植疑问</li>
+                            </ul>
+                            <div class="step-success">
+                                <i class="bi bi-check-circle me-1"></i>分析完成后可导出PDF报告，或在历史记录中查看过往识别结果。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="guideContent1" class="guide-content-hidden">
+                    <div class="content-card">
+                        <h2 class="section-title"><i class="bi bi-grid-3x3-gap text-success me-2"></i>功能说明 · 核心模块详解</h2>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-pie-chart"></i></div>
+                                    <div class="feature-title">工作台</div>
+                                    <div class="feature-desc">系统仪表盘，展示病虫害分布统计、识别趋势图表、各地块识别情况等数据可视化内容。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 病虫害分布环形图</li>
+                                        <li><i class="bi bi-check-circle"></i> 近7天识别趋势折线图</li>
+                                        <li><i class="bi bi-check-circle"></i> 各地块识别分布柱状图</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-camera"></i></div>
+                                    <div class="feature-title">AI识别</div>
+                                    <div class="feature-desc">核心功能模块，支持单张和批量图片上传，基于深度学习模型自动识别病虫害。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 单张图片上传识别</li>
+                                        <li><i class="bi bi-check-circle"></i> 批量上传最多5张</li>
+                                        <li><i class="bi bi-check-circle"></i> 即时返回识别结果</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-book"></i></div>
+                                    <div class="feature-title">知识库</div>
+                                    <div class="feature-desc">病虫害知识数据库，支持搜索查询各类病虫害的症状、防治方法，配有AI助手答疑。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 37种病虫害知识</li>
+                                        <li><i class="bi bi-check-circle"></i> 关键词搜索</li>
+                                        <li><i class="bi bi-check-circle"></i> AI助手在线答疑</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-images"></i></div>
+                                    <div class="feature-title">图片库</div>
+                                    <div class="feature-desc">集中管理所有识别过的图片，支持按病虫害名称筛选，方便回顾和对比分析。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 网格展示所有图片</li>
+                                        <li><i class="bi bi-check-circle"></i> 按病虫害筛选</li>
+                                        <li><i class="bi bi-check-circle"></i> 点击查看大图</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-file-pdf"></i></div>
+                                    <div class="feature-title">报告导出</div>
+                                    <div class="feature-desc">识别结果可导出为PDF报告，包含图片、病虫害信息、防治建议，方便打印或分享。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 一键导出PDF</li>
+                                        <li><i class="bi bi-check-circle"></i> 打印友好格式</li>
+                                        <li><i class="bi bi-check-circle"></i> 包含完整防治建议</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-bell"></i></div>
+                                    <div class="feature-title">预警通知</div>
+                                    <div class="feature-desc">识别到病虫害时自动生成预警通知，支持按严重程度分级，及时提醒用户采取措施。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 自动生成预警</li>
+                                        <li><i class="bi bi-check-circle"></i> 严重程度分级</li>
+                                        <li><i class="bi bi-check-circle"></i> 标记已读功能</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-geo-alt"></i></div>
+                                    <div class="feature-title">地块管理</div>
+                                    <div class="feature-desc">管理用户名下的所有地块信息，支持添加、编辑、删除地块，记录地块面积、作物类型等属性。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 地块信息管理</li>
+                                        <li><i class="bi bi-check-circle"></i> 面积和作物记录</li>
+                                        <li><i class="bi bi-check-circle"></i> 关联识别记录</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="feature-card">
+                                    <div class="feature-icon"><i class="bi bi-journal-text"></i></div>
+                                    <div class="feature-title">农事记录</div>
+                                    <div class="feature-desc">记录日常农事活动，包括施肥、浇水、喷药等操作，支持按地块和时间筛选查看。</div>
+                                    <ul class="feature-check">
+                                        <li><i class="bi bi-check-circle"></i> 多种农事类型</li>
+                                        <li><i class="bi bi-check-circle"></i> 时间轴展示</li>
+                                        <li><i class="bi bi-check-circle"></i> 地块关联</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="guideContent2" class="guide-content-hidden">
+                    <div class="content-card">
+                        <h2 class="section-title"><i class="bi bi-question-circle text-success me-2"></i>常见问题 · 解答与解决方案</h2>
+                        
+                        <div class="faq-list">
+                            <div class="faq-item">
+                                <button class="faq-toggle" onclick="toggleFaq(this)">
+                                    <span><i class="bi bi-help-circle text-success me-2"></i>上传图片后识别失败怎么办？</span>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </button>
+                                <div class="faq-content">
+                                    <div class="faq-answer">
+                                        识别失败可能由以下原因导致：
+                                        <ol>
+                                            <li>图片质量过低，请确保图片清晰、光照充足；</li>
+                                            <li>图片中没有清晰的叶片特征，请拍摄叶片正面照片；</li>
+                                            <li>图片格式不支持，请使用JPG或PNG格式；</li>
+                                            <li>图片大小超过限制，单张图片不超过10MB。</li>
+                                        </ol>
+                                        建议重新拍摄清晰的叶片照片后再次尝试。
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <button class="faq-toggle" onclick="toggleFaq(this)">
+                                    <span><i class="bi bi-help-circle text-success me-2"></i>识别结果不准确如何校准？</span>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </button>
+                                <div class="faq-content">
+                                    <div class="faq-answer">
+                                        如果识别结果不准确：
+                                        <ul>
+                                            <li>尝试更换角度重新拍摄图片；</li>
+                                            <li>确保图片中只有单一作物叶片；</li>
+                                            <li>可以在识别结果页面通过AI助手进一步咨询；</li>
+                                            <li>查看知识库中相关病虫害的详细信息进行对比。</li>
+                                        </ul>
+                                        系统模型基于PlantVillage数据集训练，对常见作物病虫害识别准确率较高。
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <button class="faq-toggle" onclick="toggleFaq(this)">
+                                    <span><i class="bi bi-help-circle text-success me-2"></i>如何修改登录密码？</span>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </button>
+                                <div class="faq-content">
+                                    <div class="faq-answer">
+                                        修改密码步骤：
+                                        <ol>
+                                            <li>点击右上角用户名，选择【账户管理】；</li>
+                                            <li>在左侧导航选择【修改密码】；</li>
+                                            <li>输入当前密码和新密码；</li>
+                                            <li>点击【保存修改】完成密码变更。</li>
+                                        </ol>
+                                        建议密码长度不少于8位，包含字母和数字。
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <button class="faq-toggle" onclick="toggleFaq(this)">
+                                    <span><i class="bi bi-help-circle text-success me-2"></i>如何导出识别报告？</span>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </button>
+                                <div class="faq-content">
+                                    <div class="faq-answer">
+                                        导出报告步骤：
+                                        <ol>
+                                            <li>进入识别结果页面；</li>
+                                            <li>在侧边栏找到【导出报告】按钮；</li>
+                                            <li>点击后打开报告预览页面；</li>
+                                            <li>点击【导出报告】按钮，浏览器会提示打印，选择"另存为PDF"即可。</li>
+                                        </ol>
+                                        <span class="faq-note">注：批量导出可勾选多条记录，点击列表顶部【批量导出】按钮。</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="faq-item">
+                                <button class="faq-toggle" onclick="toggleFaq(this)">
+                                    <span><i class="bi bi-help-circle text-success me-2"></i>健康作物为什么会有预警？</span>
+                                    <i class="bi bi-chevron-down faq-arrow"></i>
+                                </button>
+                                <div class="faq-content">
+                                    <div class="faq-answer">
+                                        健康作物不会产生危险预警。当系统识别到作物健康时，会生成"信息"级别（蓝色）的提示，标题为"作物状态良好"，表示当前作物生长状态正常，请继续保持日常管理。只有识别到病虫害时才会生成"警告"或"危险"级别（黄色或红色）的预警。
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="faq-contact">
+                            <p class="text-muted">未找到您的问题？</p>
+                            <button class="btn btn-success" onclick="window.location.href='{{ url_for('knowledge') }}'">
+                                <i class="bi bi-chat-left-text me-1"></i>联系客服获取更多帮助
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showGuide(index) {
+        var btns = document.querySelectorAll('.sidebar-btn');
+        var contents = document.querySelectorAll('[id^="guideContent"]');
+        
+        btns.forEach(function(btn, i) {
+            if (i === index) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        
+        contents.forEach(function(content, i) {
+            if (i === index) {
+                content.classList.remove('guide-content-hidden');
+            } else {
+                content.classList.add('guide-content-hidden');
+            }
+        });
+    }
+
+    function toggleFaq(toggle) {
+        var content = toggle.nextElementSibling;
+        var arrow = toggle.querySelector('.faq-arrow');
+        
+        content.classList.toggle('open');
+        arrow.classList.toggle('open');
+        
+        document.querySelectorAll('.faq-toggle').forEach(function(other) {
+            if (other !== toggle) {
+                other.nextElementSibling.classList.remove('open');
+                other.querySelector('.faq-arrow').classList.remove('open');
+            }
+        });
+    }
+</script>
+{% endblock %}

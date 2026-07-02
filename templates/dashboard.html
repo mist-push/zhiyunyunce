@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}工作台 - 智耘云策{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2"></i> 我的工作台</h4>
+    <span class="text-muted">{{ current_user.nickname }}，欢迎回来</span>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ plots|length }}</div>
+                        <div class="stat-label">我的地块</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ total_recognitions }}</div>
+                        <div class="stat-label">识别次数</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-camera"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card bg-warning text-dark h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ total_farm_records }}</div>
+                        <div class="stat-label">农事记录</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-journal-text"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card bg-danger text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ unread_alerts|length }}</div>
+                        <div class="stat-label">未读预警</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-bell"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- 地块列表 -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-geo-alt"></i> 我的地块</span>
+                <a href="{{ url_for('plot_add') }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-plus-lg"></i> 添加
+                </a>
+            </div>
+            <div class="card-body">
+                {% if plots %}
+                <div class="list-group list-group-flush">
+                    {% for plot in plots %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <strong>{{ plot.name }}</strong>
+                            <span class="badge bg-success bg-opacity-10 text-success ms-2">{{ plot.crop_type }}</span>
+                            <br>
+                            <small class="text-muted">{{ plot.area }}亩 | {{ plot.growth_stage }}</small>
+                        </div>
+                        <a href="{{ url_for('plot_edit', plot_id=plot.id) }}" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-geo-alt" style="font-size:2rem;"></i>
+                    <p class="mt-2">还没有添加地块</p>
+                    <a href="{{ url_for('plot_add') }}" class="btn btn-success btn-sm">立即添加</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近识别 -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-camera"></i> 最近识别</span>
+                <a href="{{ url_for('recognize') }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-plus-lg"></i> 新识别
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_records %}
+                <div class="list-group list-group-flush">
+                    {% for record in recent_records %}
+                    <a href="{{ url_for('recognize_result', record_id=record.id) }}" class="list-group-item list-group-item-action px-0">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ record.pest_name or '待识别' }}</strong>
+                                <span class="badge {% if record.confidence and record.confidence >= 0.8 %}bg-success{% elif record.confidence and record.confidence >= 0.6 %}bg-warning text-dark{% else %}bg-danger{% endif %} ms-1">
+                                    {{ '%.0f' % (record.confidence * 100) if record.confidence else '--' }}%
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ record.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <small class="text-muted">相关地块: {{ record.plot.name if record.plot else '--' }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('recognize_history') }}" class="btn btn-outline-success btn-sm">查看全部</a>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-camera" style="font-size:2rem;"></i>
+                    <p class="mt-2">还没有识别记录</p>
+                    <a href="{{ url_for('recognize') }}" class="btn btn-success btn-sm">去识别</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 预警列表 -->
+<div class="row g-3 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell"></i> 最新预警</span>
+                <a href="{{ url_for('alerts') }}" class="btn btn-sm btn-outline-success">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if unread_alerts %}
+                <div class="list-group list-group-flush">
+                    {% for alert in unread_alerts %}
+                    <div class="list-group-item px-0 alert-level-{{ alert.level }}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ alert.title }}</strong>
+                                <span class="badge {% if alert.level == 'danger' %}bg-danger{% elif alert.level == 'warning' %}bg-warning text-dark{% else %}bg-info{% endif %} ms-1">
+                                    {{ alert.level }}
+                                </span>
+                                <p class="mb-0 text-muted small mt-1">{{ alert.content|truncate(80) }}</p>
+                            </div>
+                            <small class="text-muted text-nowrap ms-2">{{ alert.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-check-circle text-success" style="font-size:1.5rem;"></i>
+                    <p class="mt-1 mb-0">暂无未读预警</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据可视化 -->
+<div class="row g-3 mt-2">
+    <div class="col-12">
+        <h5 class="fw-bold mb-3 mt-4"><i class="bi bi-bar-chart-line"></i> 数据可视化</h5>
+    </div>
+</div>
+
+<!-- 第一行：折线图 + 柱状图 -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-graph-up"></i> 近7天识别趋势</span>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-bar-chart"></i> 各地块识别分布</span>
+            </div>
+            <div class="card-body">
+                <canvas id="plotChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 第二行：环形图 + 饼图 -->
+<div class="row g-3 mt-2">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-pie-chart"></i> 病虫害分布统计</span>
+            </div>
+            <div class="card-body">
+                <canvas id="pestChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-pie-chart"></i> 农事记录类型分布</span>
+            </div>
+            <div class="card-body">
+                <canvas id="farmChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/dashboard/chart-data')
+        .then(response => response.json())
+        .then(data => {
+            // 颜色配置
+            const colors = ['#198754', '#28a745', '#34c759', '#69db7c', '#a8e6cf', '#d4edda', '#155724'];
+
+            // 1. 病虫害分布饼图（环形图）
+            new Chart(document.getElementById('pestChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.pest_labels || [],
+                    datasets: [{
+                        data: data.pest_values || [],
+                        backgroundColor: colors.slice(0, (data.pest_labels || []).length),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // 2. 近7天识别趋势（折线图）
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: data.trend_labels || [],
+                    datasets: [{
+                        label: '识别次数',
+                        data: data.trend_values || [],
+                        borderColor: '#198754',
+                        backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // 3. 各地块识别数量（柱状图）
+            new Chart(document.getElementById('plotChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.plot_labels || [],
+                    datasets: [{
+                        label: '识别次数',
+                        data: data.plot_values || [],
+                        backgroundColor: colors.slice(0, (data.plot_labels || []).length),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // 4. 农事记录类型分布（饼图）
+            new Chart(document.getElementById('farmChart'), {
+                type: 'pie',
+                data: {
+                    labels: data.farm_labels || [],
+                    datasets: [{
+                        data: data.farm_values || [],
+                        backgroundColor: colors.slice(0, (data.farm_labels || []).length),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        })
+        .catch(error => console.error('获取图表数据失败:', error));
+});
+</script>
+{% endblock %}

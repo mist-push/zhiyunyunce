@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}批量识别结果 - 智耘云策{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- 页面标题 -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="mb-1">
+                <i class="bi bi-images text-success me-2"></i>批量识别结果
+            </h4>
+            <p class="text-muted mb-0">批量病虫害AI识别结果汇总</p>
+        </div>
+        <div>
+            <span class="badge bg-success fs-6 px-3 py-2 rounded-pill">
+                <i class="bi bi-check-circle me-1"></i>成功识别 {{ records|length }} 条
+            </span>
+            {% if records %}
+            <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill ms-2">
+                <i class="bi bi-exclamation-triangle me-1"></i>待复核 {{ records|selectattr('needs_review')|list|length }} 条
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if records %}
+    <!-- 结果表格 -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 60px;">#</th>
+                            <th style="width: 110px;">缩略图</th>
+                            <th>病虫害名称</th>
+                            <th style="width: 180px;">置信度</th>
+                            <th>地块</th>
+                            <th style="width: 100px;">状态</th>
+                            <th class="pe-4" style="width: 120px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td class="ps-4 fw-medium text-muted">{{ loop.index }}</td>
+                            <td>
+                                <img src="{{ url_for('static', filename=record.image_path) }}"
+                                     alt="{{ record.pest_name }}"
+                                     class="rounded border"
+                                     width="80" height="80"
+                                     style="object-fit: cover;"
+                                     loading="lazy">
+                            </td>
+                            <td>
+                                <span class="fw-medium">{{ record.pest_name }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 8px; max-width: 120px;">
+                                        {% set pct = (record.confidence * 100)|int %}
+                                        {% if pct >= 85 %}
+                                        <div class="progress-bar bg-success" role="progressbar"
+                                             style="width: {{ pct }}%;" aria-valuenow="{{ pct }}"
+                                             aria-valuemin="0" aria-valuemax="100"></div>
+                                        {% elif pct >= 70 %}
+                                        <div class="progress-bar bg-warning" role="progressbar"
+                                             style="width: {{ pct }}%;" aria-valuenow="{{ pct }}"
+                                             aria-valuemin="0" aria-valuemax="100"></div>
+                                        {% else %}
+                                        <div class="progress-bar bg-danger" role="progressbar"
+                                             style="width: {{ pct }}%;" aria-valuenow="{{ pct }}"
+                                             aria-valuemin="0" aria-valuemax="100"></div>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted fw-medium" style="min-width: 42px;">
+                                        {{ '%.1f'|format(record.confidence * 100) }}%
+                                    </small>
+                                </div>
+                            </td>
+                            <td>
+                                <div>
+                                    <span class="fw-medium">{{ record.plot.name }}</span>
+                                    {% if record.plot.crop_type %}
+                                    <br><small class="text-muted">{{ record.plot.crop_type }}</small>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if record.needs_review and not record.reviewed %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3">
+                                    <i class="bi bi-clock me-1"></i>待复核
+                                </span>
+                                {% elif record.reviewed %}
+                                <span class="badge bg-success rounded-pill px-3">
+                                    <i class="bi bi-check-lg me-1"></i>已复核
+                                </span>
+                                {% else %}
+                                <span class="badge bg-info rounded-pill px-3">
+                                    <i class="bi bi-check-circle me-1"></i>正常
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="pe-4">
+                                <a href="{{ url_for('recognize_result', record_id=record.id) }}"
+                                   class="btn btn-outline-success btn-sm rounded-pill px-3">
+                                    <i class="bi bi-eye me-1"></i>查看详情
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部操作 -->
+    <div class="d-flex flex-wrap gap-3 justify-content-center mt-4">
+        <a href="{{ url_for('recognize') }}" class="btn btn-success btn-lg rounded-pill px-4">
+            <i class="bi bi-plus-circle me-2"></i>继续识别
+        </a>
+        <a href="{{ url_for('recognize_history') }}" class="btn btn-outline-success btn-lg rounded-pill px-4">
+            <i class="bi bi-clock-history me-2"></i>查看识别历史
+        </a>
+    </div>
+
+    {% else %}
+    <!-- 空状态提示 -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div class="mb-3">
+                <i class="bi bi-search text-muted" style="font-size: 4rem;"></i>
+            </div>
+            <h5 class="text-muted mb-2">暂无识别结果</h5>
+            <p class="text-muted mb-4">尚未上传图片进行批量识别，试试上传一些作物图片吧</p>
+            <a href="{{ url_for('recognize') }}" class="btn btn-success btn-lg rounded-pill px-4">
+                <i class="bi bi-camera me-2"></i>开始识别
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .table > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+    .progress {
+        background-color: #e9ecef;
+        border-radius: 4px;
+    }
+    .card {
+        border-radius: 0.75rem;
+    }
+    .btn-lg.rounded-pill {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}系统设置 - 智耘云策{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-gear"></i> 系统设置</h4>
+
+<p class="text-muted mb-3">
+    <i class="bi bi-info-circle"></i> 修改后点击保存，预警和复核逻辑会实时生效。
+</p>
+
+<ul class="nav nav-tabs mb-4" id="settingsTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="model-tab" data-bs-toggle="tab" data-bs-target="#model" type="button" role="tab">
+            <i class="bi bi-cpu"></i> 模型参数
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="system-tab" data-bs-toggle="tab" data-bs-target="#system" type="button" role="tab">
+            <i class="bi bi-sliders"></i> 系统参数
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="alert-tab" data-bs-toggle="tab" data-bs-target="#alert" type="button" role="tab">
+            <i class="bi bi-bell"></i> 预警配置
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="settingsTabContent">
+    <!-- 模型参数 -->
+    <div class="tab-pane fade show active" id="model" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-cpu text-success"></i> YOLO 识别模型参数</div>
+            <div class="card-body">
+                <form id="modelConfigForm">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">置信度阈值</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="confidenceThreshold" step="0.05" min="0" max="1">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <small class="text-muted">识别结果的置信度最低要求</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">IOU 阈值</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="iouThreshold" step="0.05" min="0" max="1">
+                            </div>
+                            <small class="text-muted">非极大值抑制的IOU阈值</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">批量识别大小</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="batchSize" step="1" min="1" max="32">
+                                <span class="input-group-text">张</span>
+                            </div>
+                            <small class="text-muted">批量处理的最大图片数量</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">图片最大尺寸</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="maxImageSize" step="32" min="224" max="1280">
+                                <span class="input-group-text">px</span>
+                            </div>
+                            <small class="text-muted">上传图片将缩放到此尺寸再识别</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">上传文件大小限制</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="maxFileSize" step="1" min="1" max="100">
+                                <span class="input-group-text">MB</span>
+                            </div>
+                            <small class="text-muted">单张图片最大上传大小</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">修改后点击保存，部分参数需重启服务生效</small>
+                        <button type="button" class="btn btn-success" onclick="saveConfig('model')">
+                            <i class="bi bi-check-lg"></i> 保存设置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统参数 -->
+    <div class="tab-pane fade" id="system" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-sliders text-primary"></i> 平台运行参数</div>
+            <div class="card-body">
+                <form id="systemConfigForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">注册方式</label>
+                            <select class="form-select" id="registerMode">
+                                <option value="open">开放注册</option>
+                                <option value="invite">仅邀请注册</option>
+                                <option value="closed">关闭注册</option>
+                            </select>
+                            <small class="text-muted">控制新用户能否自行注册</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">会话超时时间</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="sessionTimeout" step="600" min="600" max="86400">
+                                <span class="input-group-text">秒</span>
+                            </div>
+                            <small class="text-muted">登录会话的有效时长</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">自动备份间隔</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="backupInterval" step="1" min="1" max="168">
+                                    <span class="input-group-text">小时</span>
+                                </div>
+                                <small class="text-muted">数据库自动备份间隔</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">日志保留天数</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="logRetention" step="7" min="7" max="365">
+                                    <span class="input-group-text">天</span>
+                                </div>
+                                <small class="text-muted">系统日志保留时长</small>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">修改后点击保存</small>
+                        <button type="button" class="btn btn-success" onclick="saveConfig('system')">
+                            <i class="bi bi-check-lg"></i> 保存设置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预警配置（真正接入后端逻辑） -->
+    <div class="tab-pane fade" id="alert" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-bell text-warning"></i> 预警与复核配置（实时生效）</div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    修改下方参数保存后，<strong>立即生效</strong>，影响后续所有识别行为：
+                    <ul class="mb-0 mt-1">
+                        <li><strong>低置信度预警阈值</strong> — 置信度低于此值不生成预警</li>
+                        <li><strong>高置信度确认阈值</strong> — 高于此值时自动确认（不需复核）</li>
+                        <li><strong>自动复核确认</strong> — 开启后高置信度结果自动通过复核</li>
+                        <li><strong>预警通知推送</strong> — 关闭后所有识别都不生成预警</li>
+                    </ul>
+                </div>
+                <form id="alertConfigForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">低置信度预警阈值</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="lowConfidence" step="0.05" min="0" max="1">
+                            </div>
+                            <small class="text-muted">低于此值的识别结果不触发预警</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">高置信度确认阈值</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="highConfidence" step="0.05" min="0" max="1">
+                            </div>
+                            <small class="text-muted">高于此值时自动确认复核，预警级别设为"严重"</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="autoReview">
+                                <label class="form-check-label" for="autoReview">自动复核确认</label>
+                                <small class="d-block text-muted">高置信度结果自动通过复核（needs_review=False）</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="alertNotification">
+                                <label class="form-check-label" for="alertNotification">预警通知推送</label>
+                                <small class="d-block text-muted">关闭后所有识别都不会生成预警通知</small>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">保存后立即生效，影响后续所有识别和复核</small>
+                        <button type="button" class="btn btn-success" onclick="saveConfig('alert')">
+                            <i class="bi bi-check-lg"></i> 保存设置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 显示提示信息
+function showToast(msg, type) {
+    var alert = document.createElement('div');
+    alert.className = 'alert alert-' + type + ' alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-5';
+    alert.style.zIndex = '9999';
+    alert.style.minWidth = '300px';
+    alert.innerHTML = msg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+    document.body.appendChild(alert);
+    setTimeout(function() { alert.remove(); }, 3000);
+}
+
+// 从后端加载配置并填充表单字段
+function loadConfig() {
+    fetch('{{ url_for("admin_api_get_settings") }}')
+        .then(function(r) { return r.json(); })
+        .then(function(config) {
+            // 模型参数
+            if (config.model) {
+                document.getElementById('confidenceThreshold').value = config.model.confidence_threshold || 0.30;
+                document.getElementById('iouThreshold').value = config.model.iou_threshold || 0.45;
+                document.getElementById('batchSize').value = config.model.batch_size || 4;
+                document.getElementById('maxImageSize').value = config.model.max_image_size || 640;
+                document.getElementById('maxFileSize').value = config.model.max_file_size || 10;
+            }
+            // 系统参数
+            if (config.system) {
+                document.getElementById('registerMode').value = config.system.register_mode || 'open';
+                document.getElementById('sessionTimeout').value = config.system.session_timeout || 3600;
+                document.getElementById('backupInterval').value = config.system.backup_interval || 24;
+                document.getElementById('logRetention').value = config.system.log_retention || 30;
+            }
+            // 预警配置
+            if (config.alert) {
+                document.getElementById('lowConfidence').value = config.alert.low_confidence || 0.30;
+                document.getElementById('highConfidence').value = config.alert.high_confidence || 0.80;
+                document.getElementById('autoReview').checked = config.alert.auto_review !== false;
+                document.getElementById('alertNotification').checked = config.alert.alert_notification !== false;
+            }
+        })
+        .catch(function() {
+            showToast('加载配置失败，请刷新页面重试。', 'danger');
+        });
+}
+
+// 保存指定配置节到后端
+function saveConfig(section) {
+    var data = {};
+    if (section === 'model') {
+        data = {
+            confidence_threshold: parseFloat(document.getElementById('confidenceThreshold').value),
+            iou_threshold: parseFloat(document.getElementById('iouThreshold').value),
+            batch_size: parseInt(document.getElementById('batchSize').value),
+            max_image_size: parseInt(document.getElementById('maxImageSize').value),
+            max_file_size: parseInt(document.getElementById('maxFileSize').value)
+        };
+    } else if (section === 'system') {
+        data = {
+            register_mode: document.getElementById('registerMode').value,
+            session_timeout: parseInt(document.getElementById('sessionTimeout').value),
+            backup_interval: parseInt(document.getElementById('backupInterval').value),
+            log_retention: parseInt(document.getElementById('logRetention').value)
+        };
+    } else if (section === 'alert') {
+        data = {
+            low_confidence: parseFloat(document.getElementById('lowConfidence').value),
+            high_confidence: parseFloat(document.getElementById('highConfidence').value),
+            auto_review: document.getElementById('autoReview').checked,
+            alert_notification: document.getElementById('alertNotification').checked
+        };
+    }
+
+    fetch('{{ url_for("admin_api_update_settings", section="__SECTION__") }}'.replace('__SECTION__', section), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(resp) {
+        if (resp.status === 'ok') {
+            var labels = { model: '模型参数', system: '系统参数', alert: '预警配置' };
+            showToast(labels[section] + '已保存，后端已实时生效！', 'success');
+        } else {
+            showToast('保存失败：' + (resp.error || '未知错误'), 'danger');
+        }
+    })
+    .catch(function() {
+        showToast('网络错误，请重试。', 'danger');
+    });
+}
+
+// 页面加载时读取配置
+document.addEventListener('DOMContentLoaded', loadConfig);
+</script>
+{% endblock %}

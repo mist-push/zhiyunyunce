@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}AI识别 - 智耘云策{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <h4 class="fw-bold"><i class="bi bi-camera"></i> AI病虫害识别</h4>
+        <p class="text-muted">上传作物病害部位照片，AI自动识别病虫害类型并生成防治建议</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('recognize_upload') }}" enctype="multipart/form-data">
+                    <!-- 步骤1: 选择地块 -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">① 选择地块</label>
+                        <select name="plot_id" class="form-select" required>
+                            <option value="">请选择目标地块</option>
+                            {% for plot in plots %}
+                            <option value="{{ plot.id }}" {% if request.args.get('plot_id')|string == plot.id|string %}selected{% endif %}>
+                                {{ plot.name }}（{{ plot.crop_type }}，{{ plot.area }}亩）
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- 步骤2: 上传图片 -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">② 上传病害部位照片</label>
+                        <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageUpload').click()">
+                            <div id="previewArea">
+                                <div class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                                <h5 class="mt-3">点击上传图片</h5>
+                                <p class="text-muted mb-0">支持 JPG、PNG、BMP 格式，大小不超过16MB</p>
+                                <p class="text-muted small">请拍摄叶片、茎秆、果实或虫体等病害部位</p>
+                            </div>
+                        </div>
+                        <input type="file" name="image" id="imageUpload" class="d-none" accept="image/*" required>
+                    </div>
+
+                    <!-- 步骤3: 开始识别 -->
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-success btn-lg px-5">
+                            <i class="bi bi-search"></i> 开始识别
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 拍摄建议 -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="fw-bold"><i class="bi bi-info-circle"></i> 拍摄建议</h6>
+                <div class="row g-2 text-muted small">
+                    <div class="col-md-6">
+                        <p class="mb-1"><i class="bi bi-check-circle text-success"></i> 选择光线充足的环境拍摄</p>
+                        <p class="mb-1"><i class="bi bi-check-circle text-success"></i> 对准病害最明显的部位</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-1"><i class="bi bi-check-circle text-success"></i> 保持图片清晰，避免模糊</p>
+                        <p class="mb-1"><i class="bi bi-check-circle text-success"></i> 可拍摄多角度照片提高识别准确率</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-5">
+
+        <!-- 批量上传卡片 -->
+        <div class="card">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-1"><i class="bi bi-images"></i> 批量识别</h5>
+                <p class="text-muted mb-4">一次上传多张图片，AI自动批量识别</p>
+
+                <form method="POST" action="{{ url_for('recognize_batch_upload') }}" enctype="multipart/form-data">
+                    <!-- 选择地块 -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">选择地块</label>
+                        <select name="plot_id" class="form-select" required>
+                            <option value="">请选择目标地块</option>
+                            {% for plot in plots %}
+                            <option value="{{ plot.id }}" {% if request.args.get('plot_id')|string == plot.id|string %}selected{% endif %}>
+                                {{ plot.name }}（{{ plot.crop_type }}，{{ plot.area }}亩）
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- 多文件上传 -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">上传多张图片</label>
+                        <input type="file" name="images" id="batchImages" accept="image/*" multiple class="form-control">
+                        <div id="fileCount" class="form-text text-success mt-2" style="display:none;">
+                            <i class="bi bi-check-circle"></i> 已选择 <span id="fileCountNum">0</span> 张图片
+                        </div>
+                        <div class="form-text">可同时选择多张图片，支持 JPG、PNG、BMP 格式</div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-success btn-lg px-5">
+                            <i class="bi bi-search"></i> 开始批量识别
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('batchImages').addEventListener('change', function() {
+    var fileCount = this.files.length;
+    var countEl = document.getElementById('fileCount');
+    var numEl = document.getElementById('fileCountNum');
+    if (fileCount > 0) {
+        numEl.textContent = fileCount;
+        countEl.style.display = 'block';
+    } else {
+        countEl.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

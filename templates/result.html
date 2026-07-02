@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+{% block title %}识别结果 - 智耘云策{% endblock %}
+{% block content %}
+<!-- 隐藏的聊天上下文数据 -->
+<div id="chatContext" data-context='{{ chat_context | tojson | safe }}' style="display:none;"></div>
+
+<div class="mb-4">
+    <a href="{{ url_for('recognize') }}" class="btn btn-outline-success">
+        <i class="bi bi-arrow-left"></i> 继续识别
+    </a>
+    <a href="{{ url_for('recognize_history') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-list"></i> 识别历史
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- 结果主卡片 -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-check-circle text-success"></i> 识别结果</h5>
+                <span class="text-muted small">#{{ record.id }}</span>
+            </div>
+            <div class="card-body">
+                <!-- 图片 -->
+                {% if record.image_path %}
+                <div class="text-center mb-4">
+                    <img src="{{ url_for('static', filename=record.image_path) }}" class="image-preview border rounded" alt="上传的图片">
+                </div>
+                {% endif %}
+
+                <!-- 病虫害名称 -->
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold text-success">{{ record.pest_name }}</h3>
+                    <div class="d-flex justify-content-center align-items-center gap-2">
+                        <span>置信度：</span>
+                        <div class="progress" style="width:200px;height:10px;">
+                            {% set pct = (record.confidence * 100)|int if record.confidence else 0 %}
+                            <div class="progress-bar {% if pct >= 85 %}bg-success{% elif pct >= 70 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 style="width:{{ pct }}%">{{ pct }}%</div>
+                        </div>
+                    </div>
+                    {% if record.needs_review and not record.reviewed %}
+                    <span class="badge bg-warning text-dark mt-2">
+                        <i class="bi bi-exclamation-triangle"></i> 置信度偏低，已提交人工复核
+                    </span>
+                    {% elif record.reviewed %}
+                    <span class="badge bg-info mt-2">
+                        <i class="bi bi-check-circle"></i> 已通过人工复核
+                    </span>
+                    {% endif %}
+                </div>
+
+                <hr>
+
+                <!-- 症状描述 -->
+                <div class="mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-heart-pulse text-danger"></i> 症状描述</h6>
+                    <p class="text-muted">{{ record.symptoms }}</p>
+                </div>
+
+                <!-- 防治建议 -->
+                {% if record.treatment %}
+                <div class="mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-capsule text-success"></i> 防治建议</h6>
+                    <div class="p-3 bg-light rounded">
+                        <pre class="mb-0 text-wrap" style="white-space:pre-wrap;font-family:inherit;">{{ record.treatment }}</pre>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 预防措施 -->
+                {% if record.prevention %}
+                <div class="mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-shield-check text-primary"></i> 预防措施</h6>
+                    <div class="p-3 bg-light rounded">
+                        <pre class="mb-0 text-wrap" style="white-space:pre-wrap;font-family:inherit;">{{ record.prevention }}</pre>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 复查建议 -->
+                {% if record.review_interval %}
+                <div class="alert alert-info">
+                    <i class="bi bi-clock"></i> <strong>复查建议：</strong>{{ record.review_interval }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边信息 -->
+    <div class="col-lg-4">
+        <!-- 地块信息 -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-geo-alt"></i> 地块信息</div>
+            <div class="card-body">
+                {% if plot %}
+                <table class="table table-sm table-borderless mb-0">
+                    <tr><td>名称</td><td class="text-end">{{ plot.name }}</td></tr>
+                    <tr><td>作物</td><td class="text-end">{{ plot.crop_type }}</td></tr>
+                    <tr><td>面积</td><td class="text-end">{{ plot.area }} 亩</td></tr>
+                    <tr><td>阶段</td><td class="text-end">{{ plot.growth_stage }}</td></tr>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 扩散风险提醒 -->
+        {% if spread_risk and spread_risk.has_risk %}
+        <div class="card mb-3 border-{{ 'danger' if spread_risk.level == 'high' else 'warning' if spread_risk.level == 'medium' else 'info' }}">
+            <div class="card-header d-flex align-items-center bg-{{ 'danger' if spread_risk.level == 'high' else 'warning' if spread_risk.level == 'medium' else 'info' }} bg-opacity-10">
+                <i class="bi bi-share text-{{ 'danger' if spread_risk.level == 'high' else 'warning' if spread_risk.level == 'medium' else 'info' }} me-1"></i>
+                <span class="fw-bold">扩散风险提醒</span>
+                <span class="ms-auto badge {{ spread_risk.badge_class }}">{{ spread_risk.level_label }}</span>
+            </div>
+            <div class="card-body">
+                {% if spread_risk.factors %}
+                <ul class="mb-3 ps-3" style="font-size:0.9rem;">
+                    {% for factor in spread_risk.factors %}
+                    <li class="mb-1">{{ factor }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                <div class="alert alert-{{ 'danger' if spread_risk.level == 'high' else 'warning' if spread_risk.level == 'medium' else 'info' }} mb-0 py-2" style="font-size:0.85rem;">
+                    <i class="bi bi-clock-history"></i>
+                    <strong>复查要求：</strong><br>
+                    {{ spread_risk.re_inspection }}
+                </div>
+                {% if spread_risk.same_plot_total > 1 or spread_risk.other_plot_count > 0 %}
+                <div class="mt-2 text-muted small">
+                    <i class="bi bi-bar-chart"></i>
+                    同地块累计检出 <strong>{{ spread_risk.same_plot_total }}</strong> 次
+                    {% if spread_risk.other_plot_count > 0 %}
+                    · 波及 <strong>{{ spread_risk.other_plot_count }}</strong> 个其他地块
+                    {% endif %}
+                    · 近7天 <strong>{{ spread_risk.recent_total }}</strong> 次
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% elif spread_risk and spread_risk.level == 'none' and record.pest_name and '健康' not in record.pest_name %}
+        <div class="card mb-3 border-success">
+            <div class="card-header d-flex align-items-center bg-success bg-opacity-10">
+                <i class="bi bi-shield-check text-success me-1"></i>
+                <span class="fw-bold">扩散风险</span>
+                <span class="ms-auto badge bg-success">无风险</span>
+            </div>
+            <div class="card-body">
+                <p class="mb-0 text-muted small">
+                    <i class="bi bi-check-circle text-success"></i>
+                    首次发现该病虫害，暂无扩散风险。
+                    {{ spread_risk.re_inspection if spread_risk else '请按标准防治方案处理并及时复查。' }}
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- AI助手快捷提问 -->
+        <div class="card mb-3">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-robot text-success me-1"></i>
+                <span>AI助手</span>
+                <span class="ms-auto badge bg-success-subtle text-success">DeepSeek</span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">基于DeepSeek大模型，针对识别结果智能问答</p>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-success btn-sm text-start quick-chat-btn" data-question="这种病虫害如何防治？">
+                        <i class="bi bi-chat-dots me-1"></i> 如何防治？
+                    </button>
+                    <button class="btn btn-outline-success btn-sm text-start quick-chat-btn" data-question="该病虫害有什么危害？">
+                        <i class="bi bi-chat-dots me-1"></i> 有什么危害？
+                    </button>
+                    <button class="btn btn-outline-success btn-sm text-start quick-chat-btn" data-question="应该用什么药剂？用量是多少？">
+                        <i class="bi bi-chat-dots me-1"></i> 推荐什么药剂？
+                    </button>
+                    <button class="btn btn-outline-success btn-sm text-start quick-chat-btn" data-question="如何预防这种病虫害再次发生？">
+                        <i class="bi bi-chat-dots me-1"></i> 如何预防？
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('farm_record_add') }}" class="btn btn-outline-success">
+                        <i class="bi bi-journal-plus"></i> 记录农事操作
+                    </a>
+                    <a href="{{ url_for('recognize_report', record_id=record.id) }}" class="btn btn-outline-info" target="_blank">
+                        <i class="bi bi-eye"></i> 预览报告
+                    </a>
+                    <a href="{{ url_for('recognize_report_pdf', record_id=record.id) }}" class="btn btn-outline-success">
+                        <i class="bi bi-file-earmark-pdf"></i> 导出报告
+                    </a>
+                    <a href="{{ url_for('recognize') }}" class="btn btn-success">
+                        <i class="bi bi-camera"></i> 再次识别
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 识别时间 -->
+        <div class="text-center text-muted small mt-2">
+            识别时间：{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}
+        </div>
+    </div>
+</div>
+
+<!-- AI助手聊天区域 -->
+<div class="card mt-4" id="aiChatSection">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-robot text-success"></i>
+            <span class="fw-bold ms-1">AI种植助手</span>
+            <span class="badge bg-success-subtle text-success ms-2">DeepSeek</span>
+        </div>
+        <small class="text-muted">根据本次识别结果为您提供针对性建议</small>
+    </div>
+    <div class="card-body p-0">
+        <div class="chat-container">
+            <!-- 聊天消息区域 -->
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-message assistant">
+                    <div class="chat-avatar"><i class="bi bi-robot"></i></div>
+                    <div class="chat-bubble">
+                        <strong>您好！</strong> 我已了解本次病虫害识别结果（<strong>{{ record.pest_name }}</strong>）。
+                        <br><br>
+                        您可以问我以下问题：
+                        <ul class="mb-0 mt-1">
+                            <li>这种病虫害该如何防治？</li>
+                            <li>推荐使用什么药剂？</li>
+                            <li>如何预防再次发生？</li>
+                            <li>当前作物种植管理有什么建议？</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="chat-input-area">
+                <div class="d-flex gap-2">
+                    <input type="text" id="chatInput" class="form-control" placeholder="输入您的问题，如：如何防治这种病虫害？" autocomplete="off">
+                    <button class="btn btn-success" id="chatSendBtn" onclick="sendChatMessage()">
+                        <i class="bi bi-send"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// AI助手聊天功能
+(function() {
+    'use strict';
+
+    const contextEl = document.getElementById('chatContext');
+    let chatContext = {};
+    try {
+        if (contextEl) {
+            chatContext = JSON.parse(contextEl.dataset.context || '{}');
+        }
+    } catch(e) {
+        console.warn('解析聊天上下文失败:', e);
+    }
+
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('chatSendBtn');
+
+    let isLoading = false;
+
+    // 发送消息
+    window.sendChatMessage = function() {
+        const message = chatInput.value.trim();
+        if (!message || isLoading) return;
+
+        // 添加用户消息
+        appendMessage('user', message);
+        chatInput.value = '';
+        chatInput.focus();
+
+        // 显示加载中
+        isLoading = true;
+        sendBtn.disabled = true;
+        const loadingId = appendMessage('assistant', '<div class="chat-loading"><span></span><span></span><span></span></div>');
+
+        // 调用API
+        fetch('/api/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                message: message,
+                context: chatContext
+            })
+        })
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            if (data.error) {
+                updateMessage(loadingId, '抱歉，' + data.error);
+            } else {
+                updateMessage(loadingId, data.answer || '（无回复内容）');
+            }
+        })
+        .catch(function(err) {
+            updateMessage(loadingId, '抱歉，网络请求失败，请稍后重试。');
+            console.error('Chat error:', err);
+        })
+        .finally(function() {
+            isLoading = false;
+            sendBtn.disabled = false;
+        });
+    };
+
+    // 添加消息
+    function appendMessage(role, content) {
+        const id = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        const div = document.createElement('div');
+        div.id = id;
+        div.className = 'chat-message ' + role;
+
+        const avatar = role === 'user' ? 'bi-person' : 'bi-robot';
+        div.innerHTML = '<div class="chat-avatar"><i class="bi ' + avatar + '"></i></div>'
+            + '<div class="chat-bubble">' + content + '</div>';
+
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return id;
+    }
+
+    // 更新消息内容
+    function updateMessage(id, content) {
+        const el = document.getElementById(id);
+        if (el) {
+            const bubble = el.querySelector('.chat-bubble');
+            if (bubble) {
+                // 将文本中的换行转为<br>
+                bubble.innerHTML = content.replace(/\n/g, '<br>');
+            }
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    }
+
+    // 快捷提问
+    document.querySelectorAll('.quick-chat-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            chatInput.value = this.dataset.question;
+            window.sendChatMessage();
+        });
+    });
+
+    // 回车发送
+    if (chatInput) {
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                window.sendChatMessage();
+            }
+        });
+    }
+})();
+</script>
+
+<style>
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 450px;
+}
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    background: #f8f9fa;
+}
+.chat-message {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.3s ease;
+}
+.chat-message.user {
+    flex-direction: row-reverse;
+}
+.chat-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.chat-message.assistant .chat-avatar {
+    background: #d1e7dd;
+    color: #198754;
+}
+.chat-message.user .chat-avatar {
+    background: #cfe2ff;
+    color: #0d6efd;
+}
+.chat-bubble {
+    max-width: 75%;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    word-wrap: break-word;
+}
+.chat-message.assistant .chat-bubble {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-top-left-radius: 4px;
+}
+.chat-message.user .chat-bubble {
+    background: #198754;
+    color: white;
+    border-top-right-radius: 4px;
+}
+.chat-input-area {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid #dee2e6;
+    background: white;
+}
+.chat-loading {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0;
+}
+.chat-loading span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #198754;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+.chat-loading span:nth-child(1) { animation-delay: -0.32s; }
+.chat-loading span:nth-child(2) { animation-delay: -0.16s; }
+.chat-loading span:nth-child(3) { animation-delay: 0s; }
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

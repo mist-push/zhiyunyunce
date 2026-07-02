@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}系统监控 - 智耘云策{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-activity"></i> 系统监控</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-4 border-0 shadow-sm" id="cpuCard">
+            <div class="mb-2"><i class="bi bi-cpu fs-1 text-info"></i></div>
+            <h3 class="mb-1" id="cpuValue">--</h3>
+            <span class="text-muted small">CPU 使用率</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-4 border-0 shadow-sm" id="memoryCard">
+            <div class="mb-2"><i class="bi bi-memory fs-1 text-primary"></i></div>
+            <h3 class="mb-1" id="memValue">--</h3>
+            <span class="text-muted small">内存使用率</span>
+            <small class="d-block text-muted" id="memDetail"></small>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-4 border-0 shadow-sm" id="diskCard">
+            <div class="mb-2"><i class="bi bi-hdd fs-1 text-warning"></i></div>
+            <h3 class="mb-1" id="diskValue">--</h3>
+            <span class="text-muted small">磁盘使用率</span>
+            <small class="d-block text-muted" id="diskDetail"></small>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-4 border-0 shadow-sm" id="uptimeCard">
+            <div class="mb-2"><i class="bi bi-clock-history fs-1 text-success"></i></div>
+            <h3 class="mb-1" id="uptimeValue">--</h3>
+            <span class="text-muted small">运行时间</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-pie-chart text-success"></i> 资源使用率</div>
+            <div class="card-body">
+                <canvas id="resourceChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-bar-chart text-primary"></i> 平台概览</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="fs-3 fw-bold text-success" id="totalUsers">--</div>
+                            <small class="text-muted">注册用户</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="fs-3 fw-bold text-primary" id="totalRecords">--</div>
+                            <small class="text-muted">识别总数</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="fs-3 fw-bold text-warning" id="totalPlots">--</div>
+                            <small class="text-muted">地块总数</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="fs-3 fw-bold text-info" id="totalPests">--</div>
+                            <small class="text-muted">病虫害种类</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold"><i class="bi bi-info-circle text-secondary"></i> 关于 psutil</div>
+    <div class="card-body">
+        <div id="psutilAlert" class="alert alert-warning d-none mb-0">
+            <i class="bi bi-exclamation-triangle"></i> 系统未安装 <code>psutil</code> 库，CPU和内存数据不可用。
+            运行 <code>pip install psutil</code> 安装后可获取实时系统数据。
+        </div>
+        <p class="text-muted mb-0" id="psutilInfo">磁盘使用率基于文件系统实时计算。CPU和内存数据需要 <code>psutil</code> 库支持。</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function loadMonitorData() {
+    fetch('{{ url_for("admin_api_system_monitor") }}')
+        .then(r => r.json())
+        .then(data => {
+            // CPU
+            document.getElementById('cpuValue').textContent = data.cpu_usage !== '-' ? data.cpu_usage + '%' : 'N/A';
+            // 内存
+            document.getElementById('memValue').textContent = data.memory_usage !== '-' ? data.memory_usage + '%' : 'N/A';
+            if (data.memory_used !== '-') {
+                document.getElementById('memDetail').textContent = data.memory_used + 'GB / ' + data.memory_total + 'GB';
+            }
+            // 磁盘
+            document.getElementById('diskValue').textContent = data.disk_usage + '%';
+            document.getElementById('diskDetail').textContent = data.disk_used + 'GB / ' + data.disk_total + 'GB';
+            // 运行时间
+            document.getElementById('uptimeValue').textContent = data.uptime;
+            // 平台概览
+            document.getElementById('totalUsers').textContent = data.total_users;
+            document.getElementById('totalRecords').textContent = data.total_records;
+            document.getElementById('totalPlots').textContent = data.total_plots;
+            document.getElementById('totalPests').textContent = data.total_records;  // 简化处理
+
+            // psutil 提示
+            if (!data.psutil_available) {
+                document.getElementById('psutilAlert').classList.remove('d-none');
+            }
+
+            // 资源图表
+            var ctx = document.getElementById('resourceChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['已使用', '剩余'],
+                    datasets: [{
+                        data: [
+                            data.memory_usage !== '-' ? data.memory_usage : 0,
+                            data.memory_usage !== '-' ? (100 - data.memory_usage) : 100
+                        ],
+                        backgroundColor: ['#0d6efd', '#e9ecef'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        title: { display: true, text: '内存使用率' }
+                    }
+                }
+            });
+        });
+}
+loadMonitorData();
+// 每30秒自动刷新
+setInterval(loadMonitorData, 30000);
+</script>
+{% endblock %}

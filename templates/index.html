@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}智耘云策 - 首页{% endblock %}
+{% block content %}
+<!-- 英雄区域 -->
+<div class="hero-section mb-5">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="bi bi-flower1"></i> 智耘云策
+        </h1>
+        <p class="lead mb-4">面向县域农业的AI病虫害识别与种植决策平台</p>
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <p class="mb-4">
+                    以病虫害识别为入口，以种植决策建议为核心，为农户、种植大户、<br>
+                    家庭农场、合作社及基层农技人员提供诊断、建议、记录和预警一体化服务。
+                </p>
+            </div>
+        </div>
+        <div class="mt-4">
+            <a href="{{ url_for('register') }}" class="btn btn-light btn-lg px-5 me-3">
+                <i class="bi bi-person-plus"></i> 立即注册
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-5">
+                <i class="bi bi-box-arrow-in-right"></i> 登录
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 功能特色 -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm text-center p-4">
+            <div class="card-body">
+                <div class="feature-icon bg-success bg-opacity-10 text-success mb-3 mx-auto">
+                    <i class="bi bi-camera"></i>
+                </div>
+                <h5 class="card-title">AI病虫害识别</h5>
+                <p class="card-text text-muted">
+                    拍照上传作物图像，AI自动识别病虫害类型，输出名称、置信度和症状描述。
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm text-center p-4">
+            <div class="card-body">
+                <div class="feature-icon bg-success bg-opacity-10 text-success mb-3 mx-auto">
+                    <i class="bi bi-lightbulb"></i>
+                </div>
+                <h5 class="card-title">种植决策建议</h5>
+                <p class="card-text text-muted">
+                    结合地块信息、生长阶段和气象条件，生成施肥、灌溉、巡田、防治等管理建议。
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm text-center p-4">
+            <div class="card-body">
+                <div class="feature-icon bg-success bg-opacity-10 text-success mb-3 mx-auto">
+                    <i class="bi bi-bell"></i>
+                </div>
+                <h5 class="card-title">风险预警提醒</h5>
+                <p class="card-text text-muted">
+                    病虫害高发趋势统计、天气变化预警，及时推送风险信息，助力防灾减损。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 服务流程 -->
+<div class="row mb-5">
+    <div class="col-12 text-center mb-4">
+        <h3 class="fw-bold">服务流程</h3>
+        <p class="text-muted">从诊断到管理的完整闭环</p>
+    </div>
+    <div class="col-12">
+        <div class="row g-2">
+            <div class="col text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                    <span class="fw-bold text-success">1</span>
+                </div>
+                <p class="mt-2 small fw-bold">录入信息</p>
+                <p class="text-muted small">创建地块档案</p>
+            </div>
+            <div class="col text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                    <span class="fw-bold text-success">2</span>
+                </div>
+                <p class="mt-2 small fw-bold">拍照识别</p>
+                <p class="text-muted small">AI自动诊断</p>
+            </div>
+            <div class="col text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                    <span class="fw-bold text-success">3</span>
+                </div>
+                <p class="mt-2 small fw-bold">获取建议</p>
+                <p class="text-muted small">防治+种植方案</p>
+            </div>
+            <div class="col text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                    <span class="fw-bold text-success">4</span>
+                </div>
+                <p class="mt-2 small fw-bold">执行记录</p>
+                <p class="text-muted small">农事活动留档</p>
+            </div>
+            <div class="col text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                    <span class="fw-bold text-success">5</span>
+                </div>
+                <p class="mt-2 small fw-bold">预警提醒</p>
+                <p class="text-muted small">风险及时感知</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 团队信息 -->
+<div class="text-center text-muted py-4 border-top">
+    <p class="mb-1"><strong>数智沃土团队</strong></p>
+    <p class="small mb-0">指导老师：刘欢 | 项目负责人：薛婧萱</p>
+</div>
+{% endblock %}

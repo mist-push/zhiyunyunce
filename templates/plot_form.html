@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{% if plot %}编辑地块{% else %}添加地块{% endif %} - 智耘云策{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    {% if plot %}<i class="bi bi-pencil"></i> 编辑地块{% else %}<i class="bi bi-plus-lg"></i> 添加地块{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">地块名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" value="{{ plot.name if plot else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">作物类型</label>
+                        <select name="crop_type" class="form-select">
+                            <option value="">未知（可选）</option>
+                            {% for crop in crop_types %}
+                            <option value="{{ crop }}" {% if plot and plot.crop_type == crop %}selected{% endif %}>{{ crop }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">面积（亩）<span class="text-danger">*</span></label>
+                        <input type="number" name="area" class="form-control" step="0.1" min="0.1"
+                               value="{{ plot.area if plot else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">位置描述</label>
+                        <input type="text" name="location" class="form-control" 
+                               value="{{ plot.location if plot else '' }}" placeholder="如：XX市（用于查询真实天气数据）">
+                    </div>
+                    {% if plot %}
+                    <div class="mb-3">
+                        <label class="form-label">生长阶段</label>
+                        <select name="growth_stage" class="form-select">
+                            {% for stage in growth_stages %}
+                            <option value="{{ stage }}" {% if plot.growth_stage == stage %}selected{% endif %}>{{ stage }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">
+                            {% if plot %}<i class="bi bi-check-lg"></i> 保存修改{% else %}<i class="bi bi-plus-lg"></i> 创建地块{% endif %}
+                        </button>
+                        <a href="{{ url_for('plot_list') }}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "model": {
+    "confidence_threshold": 0.3,
+    "iou_threshold": 0.45,
+    "batch_size": 4,
+    "max_image_size": 640,
+    "max_file_size": 10
+  },
+  "system": {
+    "register_mode": "open",
+    "session_timeout": 3600,
+    "backup_interval": 24,
+    "log_retention": 30
+  },
+  "alert": {
+    "low_confidence": 0.3,
+    "high_confidence": 0.8,
+    "auto_review": true,
+    "alert_notification": true
+  }
+}

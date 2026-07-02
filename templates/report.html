@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}病虫害识别报告 - 智耘云策{% endblock %}
+{% block content %}
+<style>
+    /* 打印优化：去除导航栏、页脚等 */
+    @media print {
+        .no-print, .navbar, footer { display: none !important; }
+        .report-card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+        .container { max-width: 100% !important; }
+        body { font-size: 12pt; color: #000; background: #fff !important; }
+        .page-break { page-break-before: always; }
+        .cover-page { page-break-after: always; }
+        .badge-print-inline { display: inline !important; }
+    }
+
+    .report-card { border: none; border-radius: 12px; box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+
+    /* 封面 */
+    .cover-page {
+        background: linear-gradient(135deg, #198754, #145c32);
+        color: #fff;
+        border-radius: 12px;
+        padding: 3rem 2.5rem;
+        min-height: 400px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .cover-page h1 { font-size: 2.2rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .cover-page .pest-name-display {
+        font-size: 1.5rem; color: #d4edda; margin-bottom: 2rem;
+    }
+    .cover-info-table { width: 100%; max-width: 500px; }
+    .cover-info-table td {
+        padding: 6px 12px; color: #e8f5e9; vertical-align: top;
+    }
+    .cover-info-table td:first-child { width: 100px; opacity: 0.8; }
+
+    /* 报告内容 */
+    .section-title {
+        color: #198754; font-weight: 700; font-size: 1.05rem;
+        border-bottom: 3px solid #198754; padding-bottom: 0.4rem;
+        margin-bottom: 1rem; margin-top: 1.5rem;
+    }
+    .section-title .badge { font-size: 0.7rem; vertical-align: middle; }
+
+    .advice-card {
+        border-left: 4px solid #198754; background: #f0fdf4;
+        padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; margin-bottom: 0.8rem;
+    }
+    .advice-card.treatment { border-left-color: #dc3545; background: #fff5f5; }
+    .advice-card.prevention { border-left-color: #0d6efd; background: #f0f5ff; }
+    .advice-card.review { border-left-color: #ffc107; background: #fffdf0; }
+
+    .advice-card h6 { font-weight: 700; margin-bottom: 0.4rem; }
+    .advice-card p, .advice-card pre {
+        margin-bottom: 0; font-family: inherit; font-size: 0.95rem;
+        white-space: pre-wrap; word-wrap: break-word;
+    }
+
+    .report-image {
+        max-width: 100%; width: auto; height: auto;
+        max-height: 350px; border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+
+    .plot-table th { background-color: #f8f9fa; width: 35%; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+
+        <!-- 操作按钮（仅屏幕可见） -->
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <a href="{{ url_for('recognize_result', record_id=record.id) }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 返回
+            </a>
+            <div class="d-flex gap-2">
+                <button class="btn btn-success" onclick="window.print()">
+                    <i class="bi bi-printer"></i> 打印报告
+                </button>
+                <a href="{{ url_for('recognize_report_pdf', record_id=record.id) }}" class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-pdf"></i> 导出PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- ========== 封面页 ========== -->
+        <div class="cover-page report-card mb-4">
+            <div class="text-center">
+                <h1>病虫害识别报告</h1>
+                <div class="pest-name-display">{{ record.pest_name }}</div>
+                <div style="opacity:0.7;font-size:0.9rem;margin-bottom:2rem;">
+                    编号：REC-{{ '%05d' % record.id }}
+                </div>
+            </div>
+            <table class="cover-info-table mx-auto">
+                <tr><td>识别时间</td><td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                <tr><td>作物类型</td><td>{{ plot.crop_type }}</td></tr>
+                <tr><td>生长阶段</td><td>{{ plot.growth_stage }}</td></tr>
+                <tr><td>地块名称</td><td>{{ plot.name }}</td></tr>
+                <tr><td>识别置信度</td>
+                    <td>{{ "%.1f"|format(record.confidence * 100) }}%
+                    {% if record.needs_review and not record.reviewed %}
+                        <span class="badge bg-warning text-dark ms-2">待审核</span>
+                    {% elif record.reviewed %}
+                        <span class="badge bg-info ms-2">已审核</span>
+                    {% endif %}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ========== 第二页：详情 ========== -->
+        <div class="card report-card page-break">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-success fw-bold">
+                    <i class="bi bi-file-earmark-text"></i> 病虫害识别报告
+                </h5>
+                <span class="text-muted small">编号：REC-{{ '%05d' % record.id }}</span>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- 图片 -->
+                {% if record.image_path %}
+                <div class="text-center mb-4">
+                    <img src="{{ url_for('static', filename=record.image_path) }}"
+                         alt="识别图片" class="report-image">
+                </div>
+                {% endif %}
+
+                <!-- 识别结果 -->
+                <div class="section-title">
+                    <i class="bi bi-check-circle"></i> 识别结果
+                    <span class="badge bg-success ms-2">置信度 {{ "%.1f"|format(record.confidence * 100) }}%</span>
+                </div>
+                <table class="table table-bordered plot-table mb-4">
+                    <tr><th>病虫害名称</th><td class="fw-bold text-success">{{ record.pest_name }}</td></tr>
+                    <tr><th>识别置信度</th><td>{{ "%.1f"|format(record.confidence * 100) }}%</td></tr>
+                    <tr><th>审核状态</th>
+                        <td>{% if record.needs_review and not record.reviewed %}
+                            <span class="badge bg-warning text-dark">待审核</span>
+                        {% elif record.reviewed %}
+                            <span class="badge bg-info">已审核</span>
+                        {% else %}
+                            <span class="badge bg-success">自动确认</span>
+                        {% endif %}</td>
+                    </tr>
+                    <tr><th>识别时间</th><td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                </table>
+
+                <!-- 症状描述 -->
+                <div class="section-title">
+                    <i class="bi bi-heart-pulse text-danger"></i> 症状描述
+                </div>
+                <p class="mb-4">{{ record.symptoms or '无描述' }}</p>
+
+                <!-- 防治建议（突出显示） -->
+                <div class="section-title">
+                    <i class="bi bi-droplet text-danger"></i> 防治建议
+                    <span class="badge bg-danger ms-2">建议优先执行</span>
+                </div>
+                <div class="advice-card treatment">
+                    <h6><i class="bi bi-capsule"></i> 药剂防治方案</h6>
+                    <pre>{{ record.treatment or '暂无防治建议' }}</pre>
+                </div>
+
+                <!-- 预防措施 -->
+                <div class="section-title">
+                    <i class="bi bi-shield-check text-primary"></i> 预防措施
+                    <span class="badge bg-primary ms-2">长期管理</span>
+                </div>
+                <div class="advice-card prevention">
+                    <h6><i class="bi bi-calendar-check"></i> 农业预防措施</h6>
+                    <p class="mb-0">{{ record.prevention or '暂无预防措施' }}</p>
+                </div>
+
+                <!-- 复查建议 -->
+                <div class="section-title">
+                    <i class="bi bi-calendar-week text-warning"></i> 复查建议
+                    <span class="badge bg-warning text-dark ms-2">监测跟踪</span>
+                </div>
+                <div class="advice-card review">
+                    <h6><i class="bi bi-eye"></i> 复查计划</h6>
+                    <p class="mb-0">
+                        {% if record.review_interval %}
+                            建议每隔 <strong>{{ record.review_interval }}</strong> 天复查一次，密切观察病虫害发展情况。如发现病情扩散，请及时采取对应防控措施。
+                        {% else %}
+                            请根据实际情况定期复查，建议每5-7天巡查一次，重点关注叶片、茎秆和果实部位。
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- 地块信息 -->
+                <div class="section-title mt-4">
+                    <i class="bi bi-geo-alt"></i> 地块信息
+                </div>
+                <table class="table table-bordered plot-table mb-0">
+                    <tr><th>地块名称</th><td>{{ plot.name }}</td></tr>
+                    <tr><th>作物类型</th><td>{{ plot.crop_type }}</td></tr>
+                    <tr><th>面积</th><td>{{ plot.area }} 亩</td></tr>
+                    <tr><th>生长阶段</th><td>{{ plot.growth_stage }}</td></tr>
+                    <tr><th>位置</th><td>{{ plot.location or '未填写' }}</td></tr>
+                </table>
+
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="text-center text-muted small mt-3 no-print">
+            报告由智耘云策系统自动生成 | {{ record.created_at.strftime('%Y-%m-%d %H:%M') }}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

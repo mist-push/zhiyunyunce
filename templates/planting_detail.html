@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}种植决策详情 - {{ decision.plot.name }} - 智耘云策{% endblock %}
+{% block content %}
+{% set plot = decision.plot %}
+
+<div class="mb-4">
+    <a href="{{ url_for('planting') }}" class="btn btn-outline-success">
+        <i class="bi bi-arrow-left"></i> 返回决策总览
+    </a>
+    <a href="{{ url_for('plot_edit', plot_id=plot.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-pencil"></i> 编辑地块
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- 主内容 -->
+    <div class="col-lg-8">
+        <!-- 地块概要 -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center bg-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-geo-alt text-success"></i>
+                    {{ plot.name }}
+                    <span class="badge bg-success ms-2">{{ plot.crop_type }}</span>
+                    <span class="badge bg-info ms-1">{{ plot.growth_stage }}</span>
+                </h5>
+                <small class="text-muted">{{ plot.area }}亩 | {{ plot.location or '位置未填' }}</small>
+            </div>
+            <div class="card-body">
+                <!-- 生长阶段管理建议 -->
+                {% if decision.base_advice %}
+                <div class="mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-calendar-check text-success"></i> 生长阶段管理建议（{{ plot.growth_stage }}）</h6>
+                    <div class="p-3 bg-light rounded">
+                        <p class="mb-2">{{ decision.base_advice.advice }}</p>
+                        {% if decision.base_advice.key_points %}
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            {% for kp in decision.base_advice.key_points %}
+                            <span class="badge bg-success bg-opacity-10 text-success">{{ kp }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if decision.base_advice.risk_warnings %}
+                        <div class="mt-2">
+                            <strong class="text-danger small"><i class="bi bi-exclamation-triangle"></i> 关注风险：</strong>
+                            {% for rw in decision.base_advice.risk_warnings %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger me-1">{{ rw }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 决策项详情 -->
+                <h6 class="fw-bold mb-3"><i class="bi bi-list-check text-success"></i> 综合决策建议</h6>
+                {% for item in decision.decisions %}
+                <div class="d-flex align-items-start gap-3 p-3 mb-2 rounded
+                    {% if item.priority == 'high' %}bg-danger bg-opacity-10 border border-danger border-opacity-25
+                    {% elif item.priority == 'normal' %}bg-warning bg-opacity-10
+                    {% else %}bg-light{% endif %}">
+                    <i class="bi {{ item.icon }} {% if item.priority == 'high' %}text-danger{% elif item.priority == 'normal' %}text-warning{% else %}text-success{% endif %}" style="font-size:1.5rem;"></i>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ item.type }}</strong>
+                            <span class="badge {% if item.priority == 'high' %}bg-danger{% elif item.priority == 'normal' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                {% if item.priority == 'high' %}优先处理{% elif item.priority == 'normal' %}常规安排{% else %}参考信息{% endif %}
+                            </span>
+                        </div>
+                        <p class="mb-1">{{ item.advice }}</p>
+                        {% if item.detail %}
+                        <p class="mb-0 text-muted small">{{ item.detail }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="col-lg-4">
+        <!-- 病虫害概况 -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-bug"></i> 近期病虫害（30天）
+            </div>
+            <div class="card-body">
+                {% if decision.pest_summary %}
+                <table class="table table-sm table-borderless mb-0">
+                    {% for name, count in decision.pest_summary.items() %}
+                    <tr>
+                        <td>{{ name }}</td>
+                        <td class="text-end">
+                            <span class="badge {% if count >= 3 %}bg-danger{% elif count >= 2 %}bg-warning text-dark{% else %}bg-info{% endif %}">
+                                {{ count }} 次
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                {% else %}
+                <p class="text-muted small mb-0"><i class="bi bi-check-circle text-success"></i> 30天内无病虫害记录</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 农事操作概况 -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-journal-text"></i> 近期农事操作（30天）
+            </div>
+            <div class="card-body">
+                {% if decision.farm_summary %}
+                <table class="table table-sm table-borderless mb-0">
+                    {% for type, count in decision.farm_summary.items() %}
+                    <tr>
+                        <td>{{ type }}</td>
+                        <td class="text-end">{{ count }} 次</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                {% else %}
+                <p class="text-muted small mb-0">30天内无农事记录，<a href="{{ url_for('farm_record_add') }}">添加记录</a></p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 气象条件 -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <i class="bi bi-cloud-sun"></i> 气象条件
+            </div>
+            <div class="card-body">
+                <div class="row g-2 text-center">
+                    <div class="col-4">
+                        <div class="text-muted small">温度</div>
+                        <strong>{{ decision.weather_data.temperature }}°C</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">湿度</div>
+                        <strong>{{ decision.weather_data.humidity }}%</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">降雨</div>
+                        <strong>{{ decision.weather_data.rainfall }}mm</strong>
+                    </div>
+                </div>
+                {% if decision.weather_alerts %}
+                <div class="mt-2">
+                    {% for wa in decision.weather_alerts %}
+                    <span class="badge {% if wa.level == 'danger' %}bg-danger{% else %}bg-warning text-dark{% endif %} w-100 mt-1">
+                        <i class="bi bi-exclamation-triangle"></i> {{ wa.type }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <p class="text-muted small mt-2 mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    数据来源：和风天气
+                    {% if decision.weather_data.source == 'simulated' %}
+                    （降级为模拟值）
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('recognize') }}?plot_id={{ plot.id }}" class="btn btn-success">
+                        <i class="bi bi-camera"></i> 识别病虫害
+                    </a>
+                    <a href="{{ url_for('farm_record_add') }}" class="btn btn-outline-success">
+                        <i class="bi bi-journal-plus"></i> 记录农事操作
+                    </a>
+                    <a href="{{ url_for('recognize_history') }}" class="btn btn-outline-info">
+                        <i class="bi bi-clock-history"></i> 查看识别历史
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

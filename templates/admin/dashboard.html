@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - 智耘云策{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-shield-lock"></i> 管理后台</h4>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-3 border-0 shadow-sm">
+            <h2 class="text-success mb-1">{{ total_users }}</h2>
+            <span class="text-muted small">注册用户</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-3 border-0 shadow-sm">
+            <h2 class="text-primary mb-1">{{ total_plots }}</h2>
+            <span class="text-muted small">地块总数</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-3 border-0 shadow-sm">
+            <h2 class="text-warning mb-1">{{ total_records }}</h2>
+            <span class="text-muted small">识别总数</span>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card text-center p-3 border-0 shadow-sm">
+            <h2 class="text-danger mb-1">{{ pending_review }}</h2>
+            <span class="text-muted small">待复核</span>
+        </div>
+    </div>
+</div>
+
+<!-- 趋势图表 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-graph-up text-success"></i> 分析趋势</div>
+            <div class="card-body">
+                <canvas id="analysisChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-people text-primary"></i> 用户增长</div>
+            <div class="card-body">
+                <canvas id="userChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作与最近活动 -->
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-tools"></i> 快捷操作</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-outline-success">
+                        <i class="bi bi-people"></i> 用户管理
+                    </a>
+                    <a href="{{ url_for('admin_monitor') }}" class="btn btn-outline-info">
+                        <i class="bi bi-activity"></i> 系统监控
+                    </a>
+                    <a href="{{ url_for('admin_settings') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-gear"></i> 系统设置
+                    </a>
+                    <a href="{{ url_for('admin_review') }}" class="btn btn-outline-warning">
+                        <i class="bi bi-check-circle"></i> 复核管理
+                    </a>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-clock-history"></i> 最近活动</div>
+            <div class="card-body">
+                {% if recent_activities %}
+                <div class="list-group list-group-flush">
+                    {% for record in recent_activities %}
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ record.user.nickname if record.user else '--' }}</strong>
+                            <span class="text-muted">在</span>
+                            <strong>{{ record.plot.name if record.plot else '--' }}</strong>
+                            <span class="text-muted">识别到</span>
+                            <span class="badge bg-success bg-opacity-10 text-success">{{ record.pest_name }}</span>
+                        </div>
+                        <small class="text-muted">{{ record.created_at.strftime('%m-%d %H:%M') }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0 text-center py-3">暂无活动</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+fetch('{{ url_for("admin_api_chart_data") }}')
+    .then(r => r.json())
+    .then(data => {
+        new Chart(document.getElementById('analysisChart'), {
+            type: 'line',
+            data: {
+                labels: data.analysis_trend.labels,
+                datasets: [{
+                    label: '识别次数',
+                    data: data.analysis_trend.data,
+                    borderColor: '#198754',
+                    backgroundColor: 'rgba(25,135,84,0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+        new Chart(document.getElementById('userChart'), {
+            type: 'bar',
+            data: {
+                labels: data.user_growth.labels,
+                datasets: [{
+                    label: '新增用户',
+                    data: data.user_growth.data,
+                    backgroundColor: 'rgba(13,110,253,0.6)',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% block title %}病虫害历史分析 - 智耘云策{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h4 class="fw-bold mb-0"><i class="bi bi-bar-chart-line"></i> 病虫害历史分析</h4>
+    <div class="d-flex gap-2">
+        <select id="yearSelect" class="form-select form-select-sm" style="width:auto;">
+            {% for y in year_list %}
+            <option value="{{ y }}" {% if loop.first %}selected{% endif %}>{{ y }}年</option>
+            {% endfor %}
+            {% if not year_list %}
+            <option value="{{ now().year }}">{{ now().year }}年</option>
+            {% endif %}
+        </select>
+        <select id="plotSelect" class="form-select form-select-sm" style="width:auto;">
+            <option value="">全部地块</option>
+            {% for p in plots %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body text-center">
+                <div class="stat-number" id="totalRecords">--</div>
+                <div class="stat-label">总识别次数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card bg-danger text-white h-100">
+            <div class="card-body text-center">
+                <div class="stat-number" id="totalPests">--</div>
+                <div class="stat-label">病虫害次数</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body text-center">
+                <div class="stat-number" id="healthyCount">--</div>
+                <div class="stat-label">健康识别</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body text-center">
+                <div class="stat-number" id="uniquePests">--</div>
+                <div class="stat-label">病虫害种类</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表行1：月度趋势 + 地块分布 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-graph-up"></i> 月度病虫害发生趋势</div>
+            <div class="card-body">
+                <canvas id="trendChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-pie-chart"></i> 季度分布</div>
+            <div class="card-body">
+                <canvas id="quarterChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表行2：病虫害类型排行 + 地块分布 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-bar-chart"></i> 病虫害类型排行</div>
+            <div class="card-body">
+                <canvas id="pestChart" height="280"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-pie-chart"></i> 各地块病虫害分布</div>
+            <div class="card-body">
+                <canvas id="plotChart" height="280"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 月度详细表格 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-table"></i> 月度病虫害明细</span>
+        <small class="text-muted">点击月份查看详细病虫害类型</small>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover" id="monthlyDetailTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>月份</th>
+                        <th>发生次数</th>
+                        <th>主要病虫害</th>
+                    </tr>
+                </thead>
+                <tbody id="monthlyDetailBody">
+                    <tr><td colspan="3" class="text-center text-muted">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    'use strict';
+
+    const yearSelect = document.getElementById('yearSelect');
+    const plotSelect = document.getElementById('plotSelect');
+    let trendChart = null, quarterChart = null, pestChart = null, plotChart = null;
+
+    function loadData() {
+        const year = yearSelect.value;
+        const plotId = plotSelect.value;
+        const params = new URLSearchParams({ year: year });
+        if (plotId) params.append('plot_id', plotId);
+
+        fetch('/api/analysis/pest-history?' + params.toString())
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                updateStats(data);
+                updateTrendChart(data);
+                updateQuarterChart(data);
+                updatePestChart(data);
+                updatePlotChart(data);
+                updateTable(data);
+            })
+            .catch(function(err) { console.error('加载病虫害数据失败:', err); });
+    }
+
+    function updateStats(data) {
+        document.getElementById('totalRecords').textContent = data.total_records || 0;
+        document.getElementById('totalPests').textContent = data.pest_count || 0;
+        document.getElementById('healthyCount').textContent = data.healthy_count || 0;
+        document.getElementById('uniquePests').textContent = data.unique_pests || 0;
+    }
+
+    function updateTrendChart(data) {
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if (trendChart) trendChart.destroy();
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+        gradient.addColorStop(0, 'rgba(25, 135, 84, 0.3)');
+        gradient.addColorStop(1, 'rgba(25, 135, 84, 0.01)');
+
+        trendChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.monthly_labels || [],
+                datasets: [{
+                    label: '病虫害发生次数',
+                    data: data.monthly_counts || [],
+                    borderColor: '#dc3545',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: '#dc3545',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                const m = context.dataIndex + 1;
+                                const detail = data.monthly_detail[m] || {};
+                                const lines = Object.entries(detail)
+                                    .sort(function(a, b) { return b[1] - a[1]; })
+                                    .slice(0, 5)
+                                    .map(function(d) { return '  ' + d[0] + ': ' + d[1] + '次'; });
+                                return lines.length ? '\n' + lines.join('\n') : '';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    }
+
+    function updateQuarterChart(data) {
+        const ctx = document.getElementById('quarterChart').getContext('2d');
+        if (quarterChart) quarterChart.destroy();
+
+        const qData = data.quarterly || {};
+        quarterChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Q1 (1-3月)', 'Q2 (4-6月)', 'Q3 (7-9月)', 'Q4 (10-12月)'],
+                datasets: [{
+                    data: [qData.Q1 || 0, qData.Q2 || 0, qData.Q3 || 0, qData.Q4 || 0],
+                    backgroundColor: ['#198754', '#28a745', '#ffc107', '#dc3545'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12 } }
+                }
+            }
+        });
+    }
+
+    function updatePestChart(data) {
+        const ctx = document.getElementById('pestChart').getContext('2d');
+        if (pestChart) pestChart.destroy();
+
+        const labels = (data.pest_labels || []).map(function(l) {
+            return l.length > 12 ? l.slice(0, 12) + '...' : l;
+        });
+
+        pestChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '发生次数',
+                    data: data.pest_values || [],
+                    backgroundColor: [
+                        '#dc3545', '#fd7e14', '#ffc107', '#28a745',
+                        '#20c997', '#0dcaf0', '#0d6efd', '#6610f2',
+                        '#d63384', '#6c757d'
+                    ],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    }
+
+    function updatePlotChart(data) {
+        const ctx = document.getElementById('plotChart').getContext('2d');
+        if (plotChart) plotChart.destroy();
+
+        const colors = ['#198754', '#28a745', '#34c759', '#69db7c', '#a8e6cf',
+                       '#0d6efd', '#0dcaf0', '#6610f2', '#d63384', '#dc3545'];
+
+        plotChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: data.plot_labels || [],
+                datasets: [{
+                    data: data.plot_values || [],
+                    backgroundColor: colors.slice(0, (data.plot_labels || []).length),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12 } }
+                }
+            }
+        });
+    }
+
+    function updateTable(data) {
+        const tbody = document.getElementById('monthlyDetailBody');
+        tbody.innerHTML = '';
+
+        const monthly = data.monthly_counts || [];
+        const detail = data.monthly_detail || {};
+
+        for (var m = 0; m < monthly.length; m++) {
+            var count = monthly[m];
+            var monthKey = m + 1;
+            var pests = detail[monthKey] || {};
+            var pestEntries = Object.entries(pests)
+                .sort(function(a, b) { return b[1] - a[1]; })
+                .slice(0, 3);
+
+            var tr = document.createElement('tr');
+            var monthName = (m + 1) + '月';
+
+            var td1 = document.createElement('td');
+            td1.textContent = monthName;
+            tr.appendChild(td1);
+
+            var td2 = document.createElement('td');
+            if (count > 0) {
+                var badge = document.createElement('span');
+                badge.className = count > 5 ? 'badge bg-danger' : (count > 2 ? 'badge bg-warning text-dark' : 'badge bg-secondary');
+                badge.textContent = count + ' 次';
+                td2.appendChild(badge);
+            } else {
+                td2.textContent = '0';
+                td2.className = 'text-muted';
+            }
+            tr.appendChild(td2);
+
+            var td3 = document.createElement('td');
+            if (pestEntries.length > 0) {
+                for (var i = 0; i < pestEntries.length; i++) {
+                    var span = document.createElement('span');
+                    span.className = 'badge bg-success bg-opacity-10 text-success me-1';
+                    span.textContent = pestEntries[i][0] + '(' + pestEntries[i][1] + ')';
+                    td3.appendChild(span);
+                }
+            } else {
+                td3.textContent = '--';
+                td3.className = 'text-muted';
+            }
+            tr.appendChild(td3);
+
+            tbody.appendChild(tr);
+        }
+    }
+
+    // 事件监听
+    yearSelect.addEventListener('change', loadData);
+    plotSelect.addEventListener('change', loadData);
+
+    // 初始加载
+    loadData();
+})();
+</script>
+{% endblock %}

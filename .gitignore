@@ -1,0 +1,23 @@
+# === 图片与数据集（排除训练集图片，保留模型权重） ===
+datasets/
+static/uploads/
+
+# === Python 缓存 ===
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# === 环境变量与密钥 ===
+.env
+
+# === IDE 配置 ===
+.idea/
+.vscode/
+
+# === 临时文件 ===
+*.tmp
+
+# === 系统文件 ===
+Thumbs.db
+.DS_Store
